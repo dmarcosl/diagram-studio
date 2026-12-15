@@ -5,11 +5,12 @@ import { sequenceDef } from './sequence'
 import { classDef } from './class'
 import { stateDef } from './state'
 import { erDef } from './er'
+import { dotDef } from './dot'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyDiagram = DiagramDef<any>
 
-export const DIAGRAMS: AnyDiagram[] = [flowchartDef, sequenceDef, classDef, stateDef, erDef]
+export const DIAGRAMS: AnyDiagram[] = [flowchartDef, sequenceDef, classDef, stateDef, erDef, dotDef]
 
 export function getDiagram(id: DiagramId): AnyDiagram {
   return DIAGRAMS.find((d) => d.id === id) ?? DIAGRAMS[0]

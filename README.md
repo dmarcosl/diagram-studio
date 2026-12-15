@@ -6,7 +6,9 @@
 
 ## English
 
-Interactive visual editor for diagrams that generates **Mermaid** code in real time — and the other way round: whatever you type in the code shows up on the canvas.
+Interactive visual editor for diagrams that generates **Mermaid** or **Graphviz (DOT)** code in real time — and the other way round: whatever you type in the code shows up on the canvas.
+
+Supported diagram types: **flowchart, sequence, class, state and entity-relationship** (Mermaid) and **DOT** (Graphviz, rendered in the browser with WebAssembly). The type is detected from the code, and each one has its own canvas actions (e.g. messages and loop/alt blocks in sequence diagrams, members and UML relations in class diagrams, cardinalities in ER, start/end and composite states in state diagrams).
 
 ### How it works
 
@@ -16,7 +18,7 @@ Interactive visual editor for diagrams that generates **Mermaid** code in real t
   - Code → parser → model → canvas.
 - If the code uses syntax the visual editor does not understand yet, the diagram is still shown and the canvas becomes read-only.
 
-### Interactions (flowchart)
+### Interactions (common to all types)
 
 | Action | How |
 |---|---|
@@ -36,7 +38,9 @@ Also: direction (TD/LR/BT/RL), light/dark mode following the system (or forced),
 
 ## Español
 
-Editor visual e interactivo de diagramas que genera código **Mermaid** en tiempo real, y al revés: lo que escribas en el código se refleja en el canvas.
+Editor visual e interactivo de diagramas que genera código **Mermaid** o **Graphviz (DOT)** en tiempo real, y al revés: lo que escribas en el código se refleja en el canvas.
+
+Tipos de diagrama: **flowchart, secuencia, clases, estados y entidad-relación** (Mermaid) y **DOT** (Graphviz, renderizado en el navegador con WebAssembly). El tipo se detecta a partir del código y cada uno tiene sus propias acciones en el canvas (p. ej. mensajes y bloques loop/alt en secuencia, miembros y relaciones UML en clases, cardinalidades en ER, inicio/fin y estados compuestos en estados).
 
 ### Cómo funciona
 
@@ -46,7 +50,7 @@ Editor visual e interactivo de diagramas que genera código **Mermaid** en tiemp
   - Código → parser → modelo → canvas.
 - Si el código usa sintaxis que el editor visual aún no entiende, el diagrama se sigue mostrando y el canvas pasa a solo lectura.
 
-### Interacciones (flowchart)
+### Interacciones (comunes a todos los tipos)
 
 | Acción | Cómo |
 |---|---|
@@ -77,17 +81,15 @@ Every push to `main` is deployed to GitHub Pages via `.github/workflows/deploy.y
 src/
   i18n/                    # en.ts (keys), es.ts, provider + browser language detection
   diagrams/
-    registry.ts            # diagram types and templates
-    flowchart/
-      model.ts             # internal model
-      parse.ts             # Mermaid code → model
-      serialize.ts         # model → Mermaid code
-      ops.ts               # canvas operations (pure)
-      svgIndex.ts          # links the rendered SVG to the model
+    types.ts               # DiagramDef / CanvasAdapter contract shared by every type
+    registry.ts            # available diagram types + detection from code
+    flowchart/ sequence/ class/ state/ er/ dot/
+                           # each: model + parser + serializer, and an adapter that
+                           # indexes the rendered SVG and defines the canvas actions
   components/
-    FlowCanvas.tsx         # interactive canvas
-    CodeEditor.tsx         # CodeMirror editor
-  lib/                     # Mermaid rendering & themes, color scheme, export/share
+    DiagramCanvas.tsx      # generic interactive canvas (toolbars, inline editing, connect, zoom)
+    CodeEditor.tsx         # CodeMirror editor (Mermaid / DOT highlighting)
+  lib/                     # Mermaid & Graphviz rendering, themes, color scheme, export/share
 ```
 
 To add a language, copy `src/i18n/es.ts`, translate it and register it in `src/i18n/index.tsx`.
@@ -96,9 +98,9 @@ To add a language, copy `src/i18n/es.ts`, translate it and register it in `src/i
 
 - [x] Mermaid flowchart, bidirectional
 - [x] English / Spanish, light / dark mode
-- [ ] Sequence diagrams
-- [ ] Class, state and entity-relationship diagrams
-- [ ] Graphviz (DOT)
+- [x] Sequence, class, state and entity-relationship diagrams
+- [x] Graphviz (DOT)
+- [ ] More Mermaid types (Gantt, mindmap, timeline…)
 
 ## Author & license / Autor y licencia
 

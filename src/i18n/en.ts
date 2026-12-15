@@ -250,6 +250,17 @@ export const en = {
   'parse.erHeader': 'expected "erDiagram" as the header',
   'parse.missingBrace': 'missing "}" for "{name}"',
   'parse.badAttribute': 'invalid attribute "{text}" (expected: type name [PK|FK|UK] ["comment"])',
+  'dot.style.solid': 'Solid',
+  'dot.style.dashed': 'Dashed',
+  'dot.style.dotted': 'Dotted',
+  'dot.style.bold': 'Bold',
+  'dot.style.invis': 'Invisible',
+  'dot.graphKind': 'Graph kind',
+  'dot.directed': 'Directed graph (arrows)',
+  'dot.undirected': 'Undirected graph (lines)',
+  'template.dot.pipeline': 'Example: deployment pipeline',
+  'parse.dotHeader': 'expected "digraph {" or "graph {" as the header',
+  'parse.expected': 'expected "{what}" but found "{text}"',
 }
 
 export type MessageKey = keyof typeof en
