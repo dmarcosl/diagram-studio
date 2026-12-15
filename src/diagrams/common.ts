@@ -51,3 +51,14 @@ export function toIdent(s: string, fallback: string): string {
     .replace(/^_+|_+$/g, '')
   return id && /^[A-Za-z_]/.test(id) ? id : fallback
 }
+
+/** Mueve el elemento i a i+d dentro de un array (devuelve el nuevo índice). */
+export function moveItem<T>(arr: T[], i: number, d: number): number {
+  const j = i + d
+  if (i < 0 || j < 0 || j >= arr.length) return i
+  ;[arr[i], arr[j]] = [arr[j], arr[i]]
+  return j
+}
+
+/** Indentación de una línea (tabulador = 4 espacios). */
+export const indentOf = (line: string) => (line.match(/^[ \t]*/)?.[0] ?? '').replace(/\t/g, '    ').length

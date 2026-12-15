@@ -71,9 +71,39 @@ const DARK_VARS: Record<Palette, Record<string, string | boolean>> = {
   },
 }
 
+// Variables oscuras comunes para Gantt, pie y git (rejillas, fondos de sección, días excluidos…)
+const DARK_COMMON: Record<string, string> = {
+  excludeBkgColor: '#20232c',
+  sectionBkgColor: 'rgba(255,255,255,0.05)',
+  sectionBkgColor2: 'rgba(255,255,255,0.025)',
+  altSectionBkgColor: 'rgba(0,0,0,0)',
+  gridColor: '#3a3f4d',
+  todayLineColor: '#ef5b5b',
+  doneTaskBkgColor: '#3a3f4d',
+  doneTaskBorderColor: '#6b7385',
+  taskTextOutsideColor: '#d8dbe6',
+  pie1: '#5b8def',
+  pie2: '#e0a33b',
+  pie3: '#4fb98a',
+  pie4: '#d9658b',
+  pie5: '#8b7ad8',
+  pie6: '#3fb6c6',
+  pie7: '#c9784a',
+  pie8: '#9aa35a',
+  pie9: '#7f9cc9',
+  pie10: '#c48fd6',
+  pie11: '#6fc28f',
+  pie12: '#d0b45a',
+  pieStrokeColor: '#16181f',
+  pieOuterStrokeColor: '#3a3f4d',
+  pieTitleTextColor: '#e6e8ee',
+  pieSectionTextColor: '#16181f',
+  pieLegendTextColor: '#d8dbe6',
+}
+
 function themeConfig(palette: Palette, dark: boolean): Pick<MermaidConfig, 'theme' | 'themeVariables'> {
   if (!dark) return { theme: palette, themeVariables: { fontFamily: FONT } }
-  return { theme: 'base', themeVariables: { fontFamily: FONT, ...DARK_VARS[palette] } }
+  return { theme: 'base', themeVariables: { fontFamily: FONT, ...DARK_VARS[palette], ...DARK_COMMON } }
 }
 
 let currentKey: string | null = null

@@ -4,7 +4,20 @@
 import type { ReactNode } from 'react'
 import type { Lang, MessageKey, TFunc } from '../i18n'
 
-export type DiagramId = 'mermaid-flowchart' | 'mermaid-sequence' | 'mermaid-class' | 'mermaid-state' | 'mermaid-er' | 'graphviz-dot'
+export type DiagramId =
+  | 'mermaid-flowchart'
+  | 'mermaid-sequence'
+  | 'mermaid-class'
+  | 'mermaid-state'
+  | 'mermaid-er'
+  | 'mermaid-gantt'
+  | 'mermaid-mindmap'
+  | 'mermaid-timeline'
+  | 'mermaid-journey'
+  | 'mermaid-git'
+  | 'mermaid-kanban'
+  | 'mermaid-pie'
+  | 'graphviz-dot'
 
 /** Un elemento interactivo del diagrama: tipo + identificador dentro del modelo. */
 export interface Target {

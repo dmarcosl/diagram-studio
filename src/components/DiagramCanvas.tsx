@@ -140,7 +140,7 @@ export function DiagramCanvas<M>({ svg, model, adapter, readOnlyReason, onChange
       const c = container.current
       if (!el || !c) return null
       const cr = c.getBoundingClientRect()
-      if (el instanceof SVGGeometryElement && !(el instanceof SVGRectElement)) {
+      if (el instanceof SVGGeometryElement && adapterRef.current.placement?.(t) === 'mid') {
         const len = el.getTotalLength()
         const p = el.getPointAtLength(len / 2)
         const m = el.getScreenCTM()
