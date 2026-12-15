@@ -13,11 +13,12 @@ import { journeyDef } from './journey'
 import { gitDef } from './gitgraph'
 import { kanbanDef } from './kanban'
 import { pieDef } from './pie'
+import { wavedromDef } from './wavedrom'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyDiagram = DiagramDef<any>
 
-export const DIAGRAMS: AnyDiagram[] = [flowchartDef, sequenceDef, classDef, stateDef, erDef, ganttDef, mindmapDef, timelineDef, journeyDef, gitDef, kanbanDef, pieDef, dotDef]
+export const DIAGRAMS: AnyDiagram[] = [flowchartDef, sequenceDef, classDef, stateDef, erDef, ganttDef, mindmapDef, timelineDef, journeyDef, gitDef, kanbanDef, pieDef, dotDef, wavedromDef]
 
 export function getDiagram(id: DiagramId): AnyDiagram {
   return DIAGRAMS.find((d) => d.id === id) ?? DIAGRAMS[0]

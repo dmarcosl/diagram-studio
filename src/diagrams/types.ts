@@ -18,6 +18,10 @@ export type DiagramId =
   | 'mermaid-kanban'
   | 'mermaid-pie'
   | 'graphviz-dot'
+  | 'd2'
+  | 'nomnoml'
+  | 'dbml'
+  | 'wavedrom'
 
 /** Un elemento interactivo del diagrama: tipo + identificador dentro del modelo. */
 export interface Target {
@@ -78,6 +82,8 @@ export interface CanvasAdapter<M> {
   connect?(model: M, from: Target, to: Target | null, t: TFunc): Change<M> | null
   /** Doble clic en vacío (o dentro de un contenedor). */
   create?(model: M, inside: Target | null, t: TFunc): Change<M> | null
+  /** Clic sobre un elemento, con la posición (para elementos con zonas, como las celdas de una señal). */
+  click?(model: M, t: Target, info: { el: Element; clientX: number; clientY: number }): Change<M> | null
   /** Tab sobre un elemento seleccionado. */
   addNext?(model: M, from: Target, t: TFunc): Change<M> | null
   selectable?(t: Target): boolean
@@ -95,9 +101,13 @@ export interface Template {
 
 export interface DiagramDef<M> {
   id: DiagramId
-  family: 'Mermaid' | 'Graphviz'
+  family: 'Mermaid' | 'Graphviz' | 'D2' | 'nomnoml' | 'DBML' | 'WaveDrom'
   labelKey: MessageKey
-  engine: 'mermaid' | 'graphviz'
+  engine: 'mermaid' | 'graphviz' | 'd2' | 'nomnoml' | 'wavedrom' | 'dbml'
+  /** Nombre del lenguaje del código (para la cabecera del panel); por defecto Mermaid */
+  codeName?: string
+  /** Renderizador propio; si no hay, se usa el del motor (Mermaid o Graphviz) */
+  render?(code: string, opts: { dark: boolean }): Promise<string>
   /** ¿Este código es de este tipo? (se mira la cabecera) */
   detect(code: string): boolean
   parse(code: string): M

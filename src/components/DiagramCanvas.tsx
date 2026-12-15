@@ -66,6 +66,7 @@ export function DiagramCanvas<M>({ svg, model, adapter, readOnlyReason, onChange
   const [editing, setEditing] = useState<Editing | null>(null)
   const [connecting, setConnecting] = useState<Connecting | null>(null)
   const pendingEdit = useRef<Target | null>(null)
+  const clickTimer = useRef<number | undefined>(undefined)
   const hideTimer = useRef<number | undefined>(undefined)
   const fitted = useRef(false)
   const modelRef = useRef(model)
@@ -296,6 +297,21 @@ export function DiagramCanvas<M>({ svg, model, adapter, readOnlyReason, onChange
   const onClick = (e: React.MouseEvent) => {
     if (!editable) return
     const t = targetFromElement(e.target)
+    if (t && adapter.click && model && e.target instanceof Element) {
+      // Se espera un poco por si es un doble clic (que no debe aplicar dos clics)
+      const info = { el: e.target, clientX: e.clientX, clientY: e.clientY }
+      window.clearTimeout(clickTimer.current)
+      if (e.detail > 1) return
+      const probe = adapter.click(model, t, info)
+      if (probe) {
+        clickTimer.current = window.setTimeout(() => {
+          const m = modelRef.current
+          const c = m && adapterRef.current.click?.(m, t, info)
+          if (c) apply(c)
+        }, 230)
+        return
+      }
+    }
     if (t && adapter.selectable?.(t)) {
       setSelected((s) => {
         if (!(e.shiftKey || e.metaKey)) return [t]
@@ -306,6 +322,7 @@ export function DiagramCanvas<M>({ svg, model, adapter, readOnlyReason, onChange
   }
 
   const onDoubleClick = (e: React.MouseEvent) => {
+    window.clearTimeout(clickTimer.current)
     if (!model) return
     const t = targetFromElement(e.target)
     if (t) {

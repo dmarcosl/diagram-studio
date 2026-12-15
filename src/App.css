@@ -275,6 +275,14 @@
   pointer-events: stroke;
   cursor: pointer;
 }
+.stage .ds-cellhit {
+  fill: transparent;
+  pointer-events: all;
+  cursor: cell;
+}
+.stage .ds-cellhit:hover {
+  fill: rgba(79, 140, 255, 0.08);
+}
 .canvas.readonly .stage .ds-hit {
   pointer-events: none;
 }

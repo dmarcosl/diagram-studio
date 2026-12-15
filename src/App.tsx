@@ -96,8 +96,9 @@ export default function App() {
   useEffect(() => {
     let cancelled = false
     const run = async () => {
-      const detected = detectDiagram(code)
-      const d = detected ?? getDiagram(kind)
+      // Se mantiene el tipo actual mientras el código siga siendo de ese tipo
+      const current = getDiagram(kind)
+      const d = current.detect(code) ? current : (detectDiagram(code) ?? current)
       let parsed: unknown = null
       let parseError: Status['parseError'] = null
       try {
@@ -109,7 +110,7 @@ export default function App() {
       let renderError: string | null = null
       let out: string | null = null
       try {
-        out = d.engine === 'graphviz' ? await renderGraphviz(code, dark) : await renderMermaid(code, palette, dark)
+        out = d.render ? await d.render(code, { dark }) : d.engine === 'graphviz' ? await renderGraphviz(code, dark) : await renderMermaid(code, palette, dark)
       } catch (e) {
         renderError = ((e as Error).message || String(e)).split('\n').slice(0, 5).join('\n')
       }
@@ -254,7 +255,7 @@ export default function App() {
     [],
   )
 
-  const langName = def.engine === 'graphviz' ? 'DOT' : 'Mermaid'
+  const langName = def.codeName ?? (def.engine === 'graphviz' ? 'DOT' : 'Mermaid')
 
   return (
     <div className="app">
@@ -396,12 +397,12 @@ export default function App() {
               <Icon name="copy" /> {t('panel.copy')}
             </button>
           </div>
-          <CodeEditor value={code} onChange={onEditorChange} errorLine={status.parseError?.line} dark={dark} language={def.engine === 'graphviz' ? 'dot' : 'mermaid'} />
+          <CodeEditor value={code} onChange={onEditorChange} errorLine={status.parseError?.line} dark={dark} language={def.engine === 'graphviz' || def.engine === 'wavedrom' ? 'dot' : 'mermaid'} />
           {(status.renderError || status.parseError) && (
             <div className="errors">
               {status.renderError && (
                 <div className="err">
-                  <strong>{def.engine === 'graphviz' ? 'Graphviz' : 'Mermaid'}:</strong>
+                  <strong>{def.family}:</strong>
                   <pre>{status.renderError}</pre>
                 </div>
               )}
