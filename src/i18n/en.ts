@@ -478,6 +478,16 @@ export const en = {
   'parse.nomStatement': 'expected a [node] at "{text}"',
   'parse.nomBracket': 'unclosed bracket in "{text}"',
   'parse.nomRelation': 'invalid relation "{text}"',
+  'type.d2': 'Diagram (D2)',
+  'd2.newId': 'n',
+  'd2.addInside': 'Add shape inside (makes it a container)',
+  'd2.group': 'group',
+  'd2.op.->': 'Arrow',
+  'd2.op.<-': 'Reverse arrow',
+  'd2.op.<->': 'Both ways',
+  'd2.op.--': 'Line',
+  'd2.dashed': 'Dashed line',
+  'template.d2.arch': 'Example: architecture',
 }
 
 export type MessageKey = keyof typeof en

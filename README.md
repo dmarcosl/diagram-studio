@@ -8,7 +8,7 @@
 
 Interactive visual editor for diagrams that generates **Mermaid** or **Graphviz (DOT)** code in real time — and the other way round: whatever you type in the code shows up on the canvas.
 
-Supported diagram types: **flowchart, sequence, class, state, entity-relationship, Gantt, mindmap, timeline, user journey, git graph, kanban and pie** (Mermaid) and **DOT** (Graphviz, rendered in the browser with WebAssembly). The type is detected from the code, and each one has its own canvas actions (e.g. messages and loop/alt blocks in sequence diagrams, members and UML relations in class diagrams, cardinalities in ER, start/end and composite states in state diagrams).
+Supported diagram types: **flowchart, sequence, class, state, entity-relationship, Gantt, mindmap, timeline, user journey, git graph, kanban and pie** (Mermaid), **DOT** (Graphviz), **D2**, **nomnoml** (UML), **DBML** (database schemas) and **WaveDrom** (timing diagrams). Everything renders in the browser; the heavy engines (Graphviz and D2 WebAssembly) are only downloaded when used. The type is detected from the code, and each one has its own canvas actions (e.g. messages and loop/alt blocks in sequence diagrams, members and UML relations in class diagrams, cardinalities in ER, start/end and composite states in state diagrams).
 
 ### How it works
 
@@ -40,7 +40,7 @@ Also: direction (TD/LR/BT/RL), light/dark mode following the system (or forced),
 
 Editor visual e interactivo de diagramas que genera código **Mermaid** o **Graphviz (DOT)** en tiempo real, y al revés: lo que escribas en el código se refleja en el canvas.
 
-Tipos de diagrama: **flowchart, secuencia, clases, estados, entidad-relación, Gantt, mapa mental, línea de tiempo, recorrido de usuario, git, kanban y tarta** (Mermaid) y **DOT** (Graphviz, renderizado en el navegador con WebAssembly). El tipo se detecta a partir del código y cada uno tiene sus propias acciones en el canvas (p. ej. mensajes y bloques loop/alt en secuencia, miembros y relaciones UML en clases, cardinalidades en ER, inicio/fin y estados compuestos en estados).
+Tipos de diagrama: **flowchart, secuencia, clases, estados, entidad-relación, Gantt, mapa mental, línea de tiempo, recorrido de usuario, git, kanban y tarta** (Mermaid), **DOT** (Graphviz), **D2**, **nomnoml** (UML), **DBML** (esquemas de base de datos) y **WaveDrom** (señales digitales). Todo se dibuja en el navegador; los motores pesados (Graphviz y D2 en WebAssembly) solo se descargan al usarlos. El tipo se detecta a partir del código y cada uno tiene sus propias acciones en el canvas (p. ej. mensajes y bloques loop/alt en secuencia, miembros y relaciones UML en clases, cardinalidades en ER, inicio/fin y estados compuestos en estados).
 
 ### Cómo funciona
 
@@ -103,17 +103,12 @@ To add a language, copy `src/i18n/es.ts`, translate it and register it in `src/i
 - [x] Gantt, mindmap, timeline, user journey, git graph, kanban and pie (Mermaid)
 - [ ] More Mermaid types: quadrant, sankey, xychart, C4, requirement, block, architecture
 
-### Future languages / Lenguajes para el futuro
+### Other languages / Otros lenguajes
 
-All of these run in the browser (no server needed), so they fit GitHub Pages.
-Todos funcionan en el navegador (sin servidor), así que encajan en GitHub Pages.
-
-| Language | What it is | How it would render | Notes |
-|---|---|---|---|
-| [D2](https://d2lang.com) | Modern diagram language: boxes, arrows, containers, shapes, styles | Official WebAssembly build (`@terrastruct/d2`) | Closest to the current model (nodes / edges / containers) — the most natural next step. |
-| [nomnoml](https://nomnoml.com) | Compact UML-ish syntax: `[Class\|fields\|methods]->[Other]` | Small JS library that outputs SVG | Light and easy to round-trip. |
-| [DBML](https://dbml.dbdiagram.io) | Database schema language (tables, columns, refs, enums) | `@dbml/core` parser; render through Graphviz or Mermaid ER | Table / column / key / reference editing from the canvas. |
-| [WaveDrom](https://wavedrom.com) | Digital timing diagrams and register maps, written as JSON (WaveJSON) | `wavedrom` JS library (SVG) | The JSON is simple — `{ signal: [{ name: 'clk', wave: 'p....' }, { name: 'data', wave: 'x.34.x', data: ['A', 'B'] }] }` — one string per signal where each character is one time step. A canvas could edit signals as rows of clickable cells (toggle 0/1/x/z, data values) and add/rename/reorder signals and groups. Niche (electronics) but feasible. |
+- [x] [D2](https://d2lang.com) — official WebAssembly build, loaded on demand; own parser for the usual subset (shapes, nested containers, connections, labels, `shape`/`style.*` attributes). Anything else (vars, classes, layers, imports…) is kept as-is.
+- [x] [nomnoml](https://nomnoml.com) — compact UML; relations are matched to the drawing by geometry.
+- [x] [DBML](https://dbml.dbdiagram.io) — own parser (no 36 MB dependency), drawn through Graphviz as tables with one row per column; columns can be related by dragging.
+- [x] [WaveDrom](https://wavedrom.com) — WaveJSON timing diagrams; click a step of a signal to cycle its value.
 
 PlantUML is the most requested UML tool but it is Java: it would need either the public server (diagrams leave the browser) or a heavy in-browser build, so it is left out for now.
 PlantUML es el más demandado, pero es Java: necesitaría su servidor público (los diagramas salen del navegador) o una versión pesada compilada para el navegador, así que de momento queda fuera.

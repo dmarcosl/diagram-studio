@@ -98,7 +98,7 @@ export default function App() {
     const run = async () => {
       // Se mantiene el tipo actual mientras el código siga siendo de ese tipo
       const current = getDiagram(kind)
-      const d = current.detect(code) ? current : (detectDiagram(code) ?? current)
+      const d = detectDiagram(code, current) ?? current
       let parsed: unknown = null
       let parseError: Status['parseError'] = null
       try {

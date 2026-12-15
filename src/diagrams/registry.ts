@@ -16,17 +16,25 @@ import { pieDef } from './pie'
 import { wavedromDef } from './wavedrom'
 import { dbmlDef } from './dbml'
 import { nomnomlDef } from './nomnoml'
+import { d2Def } from './d2'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyDiagram = DiagramDef<any>
 
-export const DIAGRAMS: AnyDiagram[] = [flowchartDef, sequenceDef, classDef, stateDef, erDef, ganttDef, mindmapDef, timelineDef, journeyDef, gitDef, kanbanDef, pieDef, dotDef, dbmlDef, nomnomlDef, wavedromDef]
+export const DIAGRAMS: AnyDiagram[] = [flowchartDef, sequenceDef, classDef, stateDef, erDef, ganttDef, mindmapDef, timelineDef, journeyDef, gitDef, kanbanDef, pieDef, dotDef, dbmlDef, nomnomlDef, wavedromDef, d2Def]
 
 export function getDiagram(id: DiagramId): AnyDiagram {
   return DIAGRAMS.find((d) => d.id === id) ?? DIAGRAMS[0]
 }
 
-/** Tipo de diagrama según la cabecera del código (null si no se reconoce). */
-export function detectDiagram(code: string): AnyDiagram | null {
-  return DIAGRAMS.find((d) => d.detect(code)) ?? null
+// D2 acepta casi cualquier texto: solo se elige si ningún otro tipo lo reconoce
+const FALLBACK: DiagramId = 'd2'
+
+/** Tipo de diagrama según el código. Los tipos con cabecera propia tienen prioridad;
+ *  si ninguno encaja, se mantiene el actual si sigue siendo válido, y si no, D2. */
+export function detectDiagram(code: string, current?: AnyDiagram): AnyDiagram | null {
+  const specific = DIAGRAMS.find((d) => d.id !== FALLBACK && d.detect(code))
+  if (specific) return specific
+  if (current?.detect(code)) return current
+  return DIAGRAMS.find((d) => d.id === FALLBACK && d.detect(code)) ?? null
 }
