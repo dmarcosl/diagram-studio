@@ -3,16 +3,22 @@ import { CodeEditor } from './components/CodeEditor'
 import { FlowCanvas } from './components/FlowCanvas'
 import { Icon } from './components/Icon'
 import type { Direction, FlowModel } from './diagrams/flowchart/model'
-import { parseFlowchart, ParseError } from './diagrams/flowchart/parse'
+import { parseFlowchart, ParseError, type ParseErrorCode } from './diagrams/flowchart/parse'
 import { serializeFlowchart } from './diagrams/flowchart/serialize'
 import * as ops from './diagrams/flowchart/ops'
 import { DIAGRAM_TYPES, FLOWCHART_TEMPLATES } from './diagrams/registry'
-import { renderMermaid, type MermaidTheme } from './lib/mermaid'
+import { detectLang, LANGS, useI18n, type Lang } from './i18n'
+import { CANVAS_BG, renderMermaid, type Palette } from './lib/mermaid'
+import { useIsDark, type ColorMode } from './lib/colorScheme'
 import { decodeCode, download, encodeCode, svgToPng } from './lib/share'
 import './App.css'
 
 const STORAGE_KEY = 'diagram-studio:code'
-const THEME_KEY = 'diagram-studio:theme'
+const PALETTE_KEY = 'diagram-studio:palette'
+const MODE_KEY = 'diagram-studio:mode'
+
+export const AUTHOR = { name: 'Daniel Marcos Lorrio', url: 'https://github.com/dmarcosl' }
+export const REPO_URL = 'https://github.com/dmarcosl/diagram-studio'
 
 function initialCode(): string {
   const m = location.hash.match(/^#c=(.+)$/)
@@ -20,20 +26,33 @@ function initialCode(): string {
     const c = decodeCode(m[1])
     if (c) return c
   }
-  return localStorage.getItem(STORAGE_KEY) ?? FLOWCHART_TEMPLATES[0].code
+  return localStorage.getItem(STORAGE_KEY) ?? FLOWCHART_TEMPLATES[0].code[detectLang()]
 }
 
 interface Status {
-  parseError: { message: string; line?: number } | null
+  parseError: { code?: ParseErrorCode; params?: Record<string, string>; message: string; line?: number } | null
   renderError: string | null
 }
 
+const PALETTES: Palette[] = ['default', 'neutral', 'forest', 'base']
+const MODES: { mode: ColorMode; icon: string }[] = [
+  { mode: 'light', icon: 'sun' },
+  { mode: 'dark', icon: 'moon' },
+  { mode: 'system', icon: 'monitor' },
+]
+
 export default function App() {
+  const { t, lang, setLang } = useI18n()
   const [code, setCode] = useState(initialCode)
   const [model, setModel] = useState<FlowModel | null>(null)
   const [svg, setSvg] = useState('')
   const [status, setStatus] = useState<Status>({ parseError: null, renderError: null })
-  const [theme, setTheme] = useState<MermaidTheme>(() => (localStorage.getItem(THEME_KEY) as MermaidTheme) || 'default')
+  const [palette, setPalette] = useState<Palette>(() => {
+    const p = localStorage.getItem(PALETTE_KEY) as Palette
+    return PALETTES.includes(p) ? p : 'default'
+  })
+  const [mode, setMode] = useState<ColorMode>(() => (localStorage.getItem(MODE_KEY) as ColorMode) || 'system')
+  const dark = useIsDark(mode)
   const [panelWidth, setPanelWidth] = useState(420)
   const [toast, setToast] = useState<string | null>(null)
   const [fitSignal, setFitSignal] = useState(0)
@@ -50,6 +69,12 @@ export default function App() {
     setHist({ canUndo: h.i > 0, canRedo: h.i < h.stack.length - 1 })
   }
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  }, [dark])
+  useEffect(() => localStorage.setItem(PALETTE_KEY, palette), [palette])
+  useEffect(() => localStorage.setItem(MODE_KEY, mode), [mode])
+
   // Código -> modelo + render (con debounce cuando se escribe a mano)
   useEffect(() => {
     let cancelled = false
@@ -59,12 +84,15 @@ export default function App() {
       try {
         parsed = parseFlowchart(code)
       } catch (e) {
-        parseError = { message: (e as Error).message, line: e instanceof ParseError ? e.line : undefined }
+        parseError =
+          e instanceof ParseError
+            ? { code: e.code, params: e.params, line: e.line, message: e.message }
+            : { message: (e as Error).message }
       }
       let renderError: string | null = null
       let out: string | null = null
       try {
-        out = await renderMermaid(code, theme)
+        out = await renderMermaid(code, palette, dark)
       } catch (e) {
         renderError = ((e as Error).message || String(e)).split('\n').slice(0, 4).join('\n')
       }
@@ -84,12 +112,12 @@ export default function App() {
     }
     const delay = immediate.current ? 0 : 350
     immediate.current = false
-    const t = window.setTimeout(run, delay)
+    const tm = window.setTimeout(run, delay)
     return () => {
       cancelled = true
-      window.clearTimeout(t)
+      window.clearTimeout(tm)
     }
-  }, [code, theme])
+  }, [code, palette, dark])
 
   const onCanvasChange = useCallback((m: FlowModel) => {
     immediate.current = true
@@ -130,8 +158,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [step])
 
-  useEffect(() => localStorage.setItem(THEME_KEY, theme), [theme])
-
   // Divisor redimensionable
   const startResize = (e: React.PointerEvent) => {
     const startX = e.clientX
@@ -147,61 +173,68 @@ export default function App() {
     window.addEventListener('pointerup', up)
   }
 
-  const dark = theme === 'dark'
-
   const copyCode = async () => {
     await navigator.clipboard.writeText(code)
-    notify('Código copiado')
+    notify(t('app.codeCopied'))
   }
   const share = async () => {
     const url = `${location.origin}${location.pathname}#c=${encodeCode(code)}`
     window.history.replaceState(null, '', url)
     await navigator.clipboard.writeText(url)
-    notify('Enlace copiado al portapapeles')
+    notify(t('app.linkCopied'))
   }
-  const exportSvg = () => svg && download('diagrama.svg', new Blob([svg], { type: 'image/svg+xml' }))
+  const bg = dark ? CANVAS_BG.dark : CANVAS_BG.light
+  const exportSvg = () => {
+    if (!svg) return
+    // Fondo explícito para que el SVG exportado se lea igual fuera de la app
+    const withBg = svg.replace(/<svg([^>]*?)style="/, `<svg$1style="background-color:${bg};`)
+    download('diagram.svg', new Blob([withBg], { type: 'image/svg+xml' }))
+  }
   const exportPng = async () => {
     if (!svg) return
     try {
-      download('diagrama.png', await svgToPng(svg, dark ? '#1e1e2e' : '#ffffff'))
-    } catch (e) {
-      notify((e as Error).message)
+      download('diagram.png', await svgToPng(svg, bg))
+    } catch {
+      notify(t('app.rasterError'))
     }
   }
   const addNode = () => {
     if (!model) return
-    onCanvasChange(ops.addNode(model, ops.freshId(model), 'Nuevo nodo'))
+    onCanvasChange(ops.addNode(model, ops.freshId(model), t('canvas.newNode')))
   }
   const setDir = (d: Direction) => model && onCanvasChange(ops.setDirection(model, d))
 
-  const readOnlyReason = status.parseError
-    ? status.renderError
-      ? 'el código tiene errores'
-      : 'el código usa sintaxis que el editor visual aún no soporta'
-    : undefined
+  const readOnlyReason = status.parseError ? t(status.renderError ? 'canvas.reason.errors' : 'canvas.reason.unsupported') : undefined
 
-  const families = DIAGRAM_TYPES.reduce<Record<string, typeof DIAGRAM_TYPES>>((acc, t) => {
-    ;(acc[t.family] ||= []).push(t)
+  const pe = status.parseError
+  const parseMessage = pe
+    ? pe.code
+      ? t('parse.line', { line: pe.line ?? '?', message: t(`parse.${pe.code}`, pe.params) })
+      : pe.message
+    : ''
+
+  const families = DIAGRAM_TYPES.reduce<Record<string, typeof DIAGRAM_TYPES>>((acc, d) => {
+    ;(acc[d.family] ||= []).push(d)
     return acc
   }, {})
 
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">
+        <a className="brand" href={REPO_URL} target="_blank" rel="noreferrer">
           <span className="logo">
             <Icon name="node" size={16} />
           </span>
           Diagram Studio
-        </div>
+        </a>
 
-        <select className="type-select" value="mermaid-flowchart" onChange={() => undefined} title="Tipo de diagrama">
+        <select className="type-select" value="mermaid-flowchart" onChange={() => undefined} title={t('app.diagramType')}>
           {Object.entries(families).map(([fam, types]) => (
             <optgroup key={fam} label={fam}>
-              {types.map((t) => (
-                <option key={t.id} value={t.id} disabled={!t.available}>
-                  {fam} · {t.label}
-                  {t.available ? '' : ' (pronto)'}
+              {types.map((d) => (
+                <option key={d.id} value={d.id} disabled={!d.available}>
+                  {fam} · {t(d.labelKey)}
+                  {d.available ? '' : ` ${t('app.soon')}`}
                 </option>
               ))}
             </optgroup>
@@ -210,7 +243,7 @@ export default function App() {
 
         <div className="sep" />
 
-        <div className="seg" title="Dirección del diagrama">
+        <div className="seg" title={t('app.direction')}>
           {(['TD', 'LR', 'BT', 'RL'] as Direction[]).map((d) => (
             <button key={d} className={model?.direction === d ? 'on' : ''} disabled={!model} onClick={() => setDir(d)}>
               {{ TD: '↓', LR: '→', BT: '↑', RL: '←' }[d]} {d}
@@ -219,14 +252,14 @@ export default function App() {
         </div>
 
         <button className="btn primary" disabled={!model} onClick={addNode}>
-          <Icon name="plus" /> Nodo
+          <Icon name="plus" /> {t('app.addNode')}
         </button>
 
         <div className="seg">
-          <button onClick={() => step(-1)} disabled={!hist.canUndo} title="Deshacer (⌘Z)">
+          <button onClick={() => step(-1)} disabled={!hist.canUndo} title={t('app.undo')}>
             <Icon name="undo" />
           </button>
-          <button onClick={() => step(1)} disabled={!hist.canRedo} title="Rehacer (⌘⇧Z)">
+          <button onClick={() => step(1)} disabled={!hist.canRedo} title={t('app.redo')}>
             <Icon name="redo" />
           </button>
         </div>
@@ -237,75 +270,91 @@ export default function App() {
           className="small-select"
           value=""
           onChange={(e) => {
-            const t = FLOWCHART_TEMPLATES[Number(e.target.value)]
-            if (t && confirm(`¿Reemplazar el diagrama actual por "${t.name}"?`)) {
-              loadCode(t.code)
+            const tpl = FLOWCHART_TEMPLATES[Number(e.target.value)]
+            if (tpl && confirm(t('app.replaceConfirm', { name: t(tpl.nameKey) }))) {
+              loadCode(tpl.code[lang])
               setTimeout(() => setFitSignal((x) => x + 1), 300)
             }
           }}
-          title="Plantillas"
+          title={t('app.templatesTitle')}
         >
           <option value="" disabled>
-            Plantillas…
+            {t('app.templates')}
           </option>
-          {FLOWCHART_TEMPLATES.map((t, i) => (
-            <option key={t.name} value={i}>
-              {t.name}
+          {FLOWCHART_TEMPLATES.map((tpl, i) => (
+            <option key={tpl.nameKey} value={i}>
+              {t(tpl.nameKey)}
             </option>
           ))}
         </select>
 
-        <select className="small-select" value={theme} onChange={(e) => setTheme(e.target.value as MermaidTheme)} title="Tema de Mermaid">
-          <option value="default">Tema: default</option>
-          <option value="neutral">Tema: neutral</option>
-          <option value="forest">Tema: forest</option>
-          <option value="dark">Tema: dark</option>
-          <option value="base">Tema: base</option>
+        <div className="seg mode-seg" title={t('app.mode')}>
+          {MODES.map((m) => (
+            <button key={m.mode} className={mode === m.mode ? 'on' : ''} onClick={() => setMode(m.mode)} title={t(`app.mode.${m.mode}`)} aria-label={t(`app.mode.${m.mode}`)}>
+              <Icon name={m.icon} />
+            </button>
+          ))}
+        </div>
+
+        <select className="small-select" value={palette} onChange={(e) => setPalette(e.target.value as Palette)} title={t('app.palette')}>
+          {PALETTES.map((p) => (
+            <option key={p} value={p}>
+              {t(`app.palette.${p}`)}
+            </option>
+          ))}
+        </select>
+
+        <select className="small-select" value={lang} onChange={(e) => setLang(e.target.value as Lang)} title={t('app.language')} aria-label={t('app.language')}>
+          {LANGS.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.label}
+            </option>
+          ))}
         </select>
 
         <div className="seg">
-          <button onClick={exportSvg} title="Descargar SVG">
+          <button onClick={exportSvg} title={t('app.downloadSvg')}>
             <Icon name="download" /> SVG
           </button>
-          <button onClick={exportPng} title="Descargar PNG">
+          <button onClick={exportPng} title={t('app.downloadPng')}>
             PNG
           </button>
         </div>
-        <button className="btn" onClick={share} title="Copiar un enlace que contiene el diagrama">
-          <Icon name="share" /> Compartir
+        <button className="btn" onClick={share} title={t('app.shareTitle')}>
+          <Icon name="share" /> {t('app.share')}
         </button>
       </header>
 
       <main className="workspace">
-        <FlowCanvas svg={svg} model={model} readOnlyReason={readOnlyReason} onChange={onCanvasChange} dark={dark} fitSignal={fitSignal} />
+        <FlowCanvas svg={svg} model={model} readOnlyReason={readOnlyReason} onChange={onCanvasChange} fitSignal={fitSignal} />
 
         <div className="resizer" onPointerDown={startResize} />
 
         <aside className="code-panel" style={{ width: panelWidth }}>
           <div className="panel-head">
             <span className="panel-title">
-              <Icon name="file" /> Código Mermaid
+              <Icon name="file" /> {t('panel.code')}
             </span>
             <span className={`sync ${status.parseError || status.renderError ? 'warn' : 'ok'}`}>
               {status.renderError ? (
                 <>
-                  <Icon name="alert" size={14} /> Error
+                  <Icon name="alert" size={14} /> {t('panel.error')}
                 </>
               ) : status.parseError ? (
                 <>
-                  <Icon name="alert" size={14} /> Solo código
+                  <Icon name="alert" size={14} /> {t('panel.codeOnly')}
                 </>
               ) : (
                 <>
-                  <Icon name="check" size={14} /> Sincronizado
+                  <Icon name="check" size={14} /> {t('panel.synced')}
                 </>
               )}
             </span>
-            <button className="btn ghost" onClick={copyCode} title="Copiar código">
-              <Icon name="copy" /> Copiar
+            <button className="btn ghost" onClick={copyCode} title={t('panel.copyTitle')}>
+              <Icon name="copy" /> {t('panel.copy')}
             </button>
           </div>
-          <CodeEditor value={code} onChange={onEditorChange} errorLine={status.parseError?.line} />
+          <CodeEditor value={code} onChange={onEditorChange} errorLine={status.parseError?.line} dark={dark} />
           {(status.renderError || status.parseError) && (
             <div className="errors">
               {status.renderError && (
@@ -316,17 +365,30 @@ export default function App() {
               )}
               {status.parseError && (
                 <div className="warn">
-                  <strong>Editor visual:</strong> {status.parseError.message}.
-                  {!status.renderError && ' El diagrama se muestra, pero el canvas queda en solo lectura.'}
+                  <strong>{t('panel.visualEditor')}</strong> {parseMessage}.{!status.renderError && ` ${t('panel.readOnlyNote')}`}
                 </div>
               )}
             </div>
           )}
-          {model && (
-            <div className="stats">
-              {model.nodes.length} nodos · {model.edges.length} conexiones · {model.subgraphs.length} subgrafos
-            </div>
-          )}
+          <div className="panel-foot">
+            <span className="stats-text">
+              {model && t('panel.stats', { nodes: model.nodes.length, edges: model.edges.length, subgraphs: model.subgraphs.length })}
+            </span>
+            <span className="credits">
+              {t('footer.by')}{' '}
+              <a href={AUTHOR.url} target="_blank" rel="noreferrer">
+                {AUTHOR.name}
+              </a>{' '}
+              ·{' '}
+              <a href={`${REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
+                MIT
+              </a>{' '}
+              ·{' '}
+              <a href={REPO_URL} target="_blank" rel="noreferrer" title={t('footer.source')}>
+                GitHub
+              </a>
+            </span>
+          </div>
         </aside>
       </main>
       {toast && <div className="toast">{toast}</div>}

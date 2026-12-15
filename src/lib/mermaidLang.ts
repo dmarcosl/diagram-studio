@@ -31,7 +31,7 @@ const lang = StreamLanguage.define<{ inFront: boolean }>({
   },
 })
 
-const style = HighlightStyle.define([
+const darkStyle = HighlightStyle.define([
   { tag: t.keyword, color: '#c678dd' },
   { tag: t.operator, color: '#56b6c2', fontWeight: 'bold' },
   { tag: t.string, color: '#98c379' },
@@ -42,4 +42,16 @@ const style = HighlightStyle.define([
   { tag: t.variableName, color: '#e06c75' },
 ])
 
-export const mermaidLanguage = [lang, syntaxHighlighting(style)]
+const lightStyle = HighlightStyle.define([
+  { tag: t.keyword, color: '#8a2bb8' },
+  { tag: t.operator, color: '#0b7a8a', fontWeight: 'bold' },
+  { tag: t.string, color: '#2f7d1c' },
+  { tag: t.comment, color: '#8a909c', fontStyle: 'italic' },
+  { tag: t.meta, color: '#8a909c' },
+  { tag: t.typeName, color: '#a35f00' },
+  { tag: t.bracket, color: '#b0571a' },
+  { tag: t.variableName, color: '#c0343f' },
+])
+
+export const mermaidLanguage = lang
+export const mermaidHighlight = (dark: boolean) => syntaxHighlighting(dark ? darkStyle : lightStyle)

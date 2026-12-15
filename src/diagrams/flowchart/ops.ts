@@ -18,9 +18,9 @@ export const addNode: Op<[id: string, label: string, parent?: string, shape?: No
   return r
 }
 
-export const addChild: Op<[fromId: string, newId: string]> = (m, fromId, newId) => {
+export const addChild: Op<[fromId: string, newId: string, label: string]> = (m, fromId, newId, label) => {
   const parent = m.nodes.find((n) => n.id === fromId)?.parent
-  const r = addNode(m, newId, 'Nuevo nodo', parent)
+  const r = addNode(m, newId, label, parent)
   r.edges.push({ from: fromId, to: newId, label: '', stroke: 'normal', head: 'arrow', bidir: false })
   return r
 }

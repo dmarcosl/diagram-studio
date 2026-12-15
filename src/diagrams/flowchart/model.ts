@@ -64,35 +64,35 @@ export interface FlowModel {
   passthrough: string[]
 }
 
-export const SHAPES: { shape: NodeShape; label: string; open: string; close: string }[] = [
-  { shape: 'rect', label: 'Rectángulo', open: '[', close: ']' },
-  { shape: 'round', label: 'Redondeado', open: '(', close: ')' },
-  { shape: 'stadium', label: 'Estadio', open: '([', close: '])' },
-  { shape: 'subroutine', label: 'Subrutina', open: '[[', close: ']]' },
-  { shape: 'cylinder', label: 'Base de datos', open: '[(', close: ')]' },
-  { shape: 'circle', label: 'Círculo', open: '((', close: '))' },
-  { shape: 'doublecircle', label: 'Doble círculo', open: '(((', close: ')))' },
-  { shape: 'diamond', label: 'Decisión', open: '{', close: '}' },
-  { shape: 'hexagon', label: 'Hexágono', open: '{{', close: '}}' },
-  { shape: 'asymmetric', label: 'Bandera', open: '>', close: ']' },
-  { shape: 'parallelogram', label: 'Paralelogramo', open: '[/', close: '/]' },
-  { shape: 'parallelogram-alt', label: 'Paralelogramo inv.', open: '[\\', close: '\\]' },
-  { shape: 'trapezoid', label: 'Trapecio', open: '[/', close: '\\]' },
-  { shape: 'trapezoid-alt', label: 'Trapecio inv.', open: '[\\', close: '/]' },
+export const SHAPES: { shape: NodeShape; open: string; close: string }[] = [
+  { shape: 'rect', open: '[', close: ']' },
+  { shape: 'round', open: '(', close: ')' },
+  { shape: 'stadium', open: '([', close: '])' },
+  { shape: 'subroutine', open: '[[', close: ']]' },
+  { shape: 'cylinder', open: '[(', close: ')]' },
+  { shape: 'circle', open: '((', close: '))' },
+  { shape: 'doublecircle', open: '(((', close: ')))' },
+  { shape: 'diamond', open: '{', close: '}' },
+  { shape: 'hexagon', open: '{{', close: '}}' },
+  { shape: 'asymmetric', open: '>', close: ']' },
+  { shape: 'parallelogram', open: '[/', close: '/]' },
+  { shape: 'parallelogram-alt', open: '[\\', close: '\\]' },
+  { shape: 'trapezoid', open: '[/', close: '\\]' },
+  { shape: 'trapezoid-alt', open: '[\\', close: '/]' },
 ]
 
-export const STROKES: { stroke: EdgeStroke; label: string }[] = [
-  { stroke: 'normal', label: 'Normal' },
-  { stroke: 'thick', label: 'Gruesa' },
-  { stroke: 'dotted', label: 'Punteada' },
-  { stroke: 'invisible', label: 'Invisible' },
+export const STROKES: { stroke: EdgeStroke }[] = [
+  { stroke: 'normal' },
+  { stroke: 'thick' },
+  { stroke: 'dotted' },
+  { stroke: 'invisible' },
 ]
 
-export const HEADS: { head: EdgeHead; label: string }[] = [
-  { head: 'arrow', label: 'Flecha' },
-  { head: 'none', label: 'Sin punta' },
-  { head: 'circle', label: 'Círculo' },
-  { head: 'cross', label: 'Cruz' },
+export const HEADS: { head: EdgeHead }[] = [
+  { head: 'arrow' },
+  { head: 'none' },
+  { head: 'circle' },
+  { head: 'cross' },
 ]
 
 export function emptyModel(): FlowModel {

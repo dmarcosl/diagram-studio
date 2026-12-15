@@ -4,13 +4,13 @@ import { HEADS, SHAPES, STROKES } from '../diagrams/flowchart/model'
 import * as ops from '../diagrams/flowchart/ops'
 import { indexSvg } from '../diagrams/flowchart/svgIndex'
 import { Icon } from './Icon'
+import { useI18n } from '../i18n'
 
 interface Props {
   svg: string
   model: FlowModel | null
   readOnlyReason?: string
   onChange: (m: FlowModel) => void
-  dark: boolean
   fitSignal: number
 }
 
@@ -37,7 +37,8 @@ const COLORS = ['#ffffff', '#fde68a', '#fecaca', '#bbf7d0', '#bfdbfe', '#ddd6fe'
 const sameTarget = (a: Target | null, b: Target | null) =>
   !!a && !!b && a.kind === b.kind && (a.kind === 'edge' ? a.index === (b as { index: number }).index : (a as { id: string }).id === (b as { id: string }).id)
 
-export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSignal }: Props) {
+export function FlowCanvas({ svg, model, readOnlyReason, onChange, fitSignal }: Props) {
+  const { t: tr } = useI18n()
   const container = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const [view, setView] = useState({ x: 40, y: 40, k: 1 })
@@ -276,7 +277,7 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
     }
     const id = ops.freshId(model)
     pendingEdit.current = { kind: 'node', id }
-    onChange(ops.addNode(model, id, 'Nuevo nodo', t?.kind === 'cluster' ? t.id : undefined))
+    onChange(ops.addNode(model, id, tr('canvas.newNode'), t?.kind === 'cluster' ? t.id : undefined))
   }
 
   // ---------- Conectar arrastrando ----------
@@ -306,7 +307,7 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
         if (dist < 30) return
         const id = ops.freshId(m)
         pendingEdit.current = { kind: 'node', id }
-        onChange(ops.addChild(m, connecting.from, id))
+        onChange(ops.addChild(m, connecting.from, id, tr('canvas.newNode')))
       }
     }
     window.addEventListener('pointermove', move)
@@ -337,7 +338,7 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
         e.preventDefault()
         const id = ops.freshId(m)
         pendingEdit.current = { kind: 'node', id }
-        onChange(ops.addChild(m, selected[0], id))
+        onChange(ops.addChild(m, selected[0], id, tr('canvas.newNode')))
         setSelected([id])
       } else if (e.key === 'Escape') {
         setSelected([])
@@ -346,7 +347,7 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selected, onChange, startEdit])
+  }, [selected, onChange, startEdit, tr])
 
   // Limpia la selección de nodos que ya no existen
   useEffect(() => {
@@ -398,17 +399,17 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
             key={i}
             className="ds-port"
             style={{ left: p.x, top: p.y }}
-            title="Arrastra para conectar"
+            title={tr('canvas.dragToConnect')}
             onPointerEnter={cancelHide}
             onPointerDown={(e) => startConnect(e, id, p.x, p.y)}
           />
         ))}
         <div className={`ds-toolbar ${above ? '' : 'below'}`} style={{ left: r.cx, top: above ? r.y - 12 : r.y + r.h + 12 }} {...toolbarProps}>
-          <button title="Editar texto (doble clic / Enter)" onClick={() => startEdit({ kind: 'node', id })}>
+          <button title={tr('node.edit')} onClick={() => startEdit({ kind: 'node', id })}>
             <Icon name="edit" />
           </button>
           <div className="ds-menu-wrap">
-            <button title="Forma" className={menu === 'shape' ? 'on' : ''} onClick={() => setMenu(menu === 'shape' ? null : 'shape')}>
+            <button title={tr('node.shape')} className={menu === 'shape' ? 'on' : ''} onClick={() => setMenu(menu === 'shape' ? null : 'shape')}>
               <Icon name="shape" />
             </button>
             {menu === 'shape' && (
@@ -423,14 +424,14 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
                     }}
                   >
                     <code>{`${s.open}…${s.close}`}</code>
-                    <span>{s.label}</span>
+                    <span>{tr(`shape.${s.shape}`)}</span>
                   </button>
                 ))}
               </div>
             )}
           </div>
           <div className="ds-menu-wrap">
-            <button title="Color" className={menu === 'color' ? 'on' : ''} onClick={() => setMenu(menu === 'color' ? null : 'color')}>
+            <button title={tr('node.color')} className={menu === 'color' ? 'on' : ''} onClick={() => setMenu(menu === 'color' ? null : 'color')}>
               <Icon name="palette" />
             </button>
             {menu === 'color' && (
@@ -449,7 +450,7 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
                 ))}
                 <button
                   className="swatch none"
-                  title="Sin color"
+                  title={tr('node.noColor')}
                   onClick={() => {
                     onChange(ops.setNodeFill(m, sel, null))
                     setMenu(null)
@@ -460,15 +461,15 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
               </div>
             )}
           </div>
-          <button title="Conectar: arrastra hasta otro nodo" className="drag" onPointerDown={(e) => startConnect(e, id, r.cx, r.cy)}>
+          <button title={tr('node.connect')} className="drag" onPointerDown={(e) => startConnect(e, id, r.cx, r.cy)}>
             <Icon name="link" />
           </button>
           <button
-            title="Añadir nodo conectado (Tab)"
+            title={tr('node.addChild')}
             onClick={() => {
               const nid = ops.freshId(m)
               pendingEdit.current = { kind: 'node', id: nid }
-              onChange(ops.addChild(m, id, nid))
+              onChange(ops.addChild(m, id, nid, tr('canvas.newNode')))
               setSelected([nid])
               setHover(null)
             }}
@@ -476,12 +477,12 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
             <Icon name="plus" />
           </button>
           {node.parent && (
-            <button title="Sacar del subgrafo" onClick={() => onChange(ops.moveToSubgraph(m, [id], m.subgraphs.find((s) => s.id === node.parent)?.parent))}>
+            <button title={tr('node.leaveSubgraph')} onClick={() => onChange(ops.moveToSubgraph(m, [id], m.subgraphs.find((s) => s.id === node.parent)?.parent))}>
               <Icon name="ungroup" />
             </button>
           )}
           <button
-            title="Eliminar (Supr)"
+            title={tr('node.delete')}
             className="danger"
             onClick={() => {
               onChange(ops.deleteNodes(m, [id]))
@@ -502,11 +503,11 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
     if (!edge) return null
     return (
       <div className="ds-toolbar" style={{ left: r.cx, top: r.cy - 14 }} {...toolbarProps}>
-        <button title="Editar etiqueta (doble clic)" onClick={() => startEdit({ kind: 'edge', index })}>
+        <button title={tr('edge.edit')} onClick={() => startEdit({ kind: 'edge', index })}>
           <Icon name="edit" />
         </button>
         <div className="ds-menu-wrap">
-          <button title="Trazo" className={menu === 'stroke' ? 'on' : ''} onClick={() => setMenu(menu === 'stroke' ? null : 'stroke')}>
+          <button title={tr('edge.stroke')} className={menu === 'stroke' ? 'on' : ''} onClick={() => setMenu(menu === 'stroke' ? null : 'stroke')}>
             <Icon name="stroke" />
           </button>
           {menu === 'stroke' && (
@@ -521,14 +522,14 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
                   }}
                 >
                   <span className={`stroke-sample ${s.stroke}`} />
-                  <span>{s.label}</span>
+                  <span>{tr(`stroke.${s.stroke}`)}</span>
                 </button>
               ))}
             </div>
           )}
         </div>
         <div className="ds-menu-wrap">
-          <button title="Punta" className={menu === 'head' ? 'on' : ''} onClick={() => setMenu(menu === 'head' ? null : 'head')}>
+          <button title={tr('edge.head')} className={menu === 'head' ? 'on' : ''} onClick={() => setMenu(menu === 'head' ? null : 'head')}>
             <Icon name="arrow" />
           </button>
           {menu === 'head' && (
@@ -542,20 +543,20 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
                     setMenu(null)
                   }}
                 >
-                  <span>{h.label}</span>
+                  <span>{tr(`head.${h.head}`)}</span>
                 </button>
               ))}
             </div>
           )}
         </div>
-        <button title="Bidireccional" className={edge.bidir ? 'on' : ''} onClick={() => onChange(ops.toggleBidir(m, index))}>
+        <button title={tr('edge.bidir')} className={edge.bidir ? 'on' : ''} onClick={() => onChange(ops.toggleBidir(m, index))}>
           <Icon name="bidir" />
         </button>
-        <button title="Invertir sentido" onClick={() => onChange(ops.reverseEdge(m, index))}>
+        <button title={tr('edge.reverse')} onClick={() => onChange(ops.reverseEdge(m, index))}>
           <Icon name="swap" />
         </button>
         <button
-          title="Eliminar conexión"
+          title={tr('edge.delete')}
           className="danger"
           onClick={() => {
             onChange(ops.deleteEdge(m, index))
@@ -575,21 +576,21 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
     const m = model!
     return (
       <div className="ds-toolbar left" style={{ left: r.x + 4, top: r.y - 8 }} {...toolbarProps}>
-        <button title="Renombrar subgrafo" onClick={() => startEdit({ kind: 'cluster', id })}>
+        <button title={tr('cluster.rename')} onClick={() => startEdit({ kind: 'cluster', id })}>
           <Icon name="edit" />
         </button>
         <button
-          title="Añadir nodo dentro"
+          title={tr('cluster.addNode')}
           onClick={() => {
             const nid = ops.freshId(m)
             pendingEdit.current = { kind: 'node', id: nid }
-            onChange(ops.addNode(m, nid, 'Nuevo nodo', id))
+            onChange(ops.addNode(m, nid, tr('canvas.newNode'), id))
           }}
         >
           <Icon name="plus" />
         </button>
         <button
-          title="Desagrupar (conserva los nodos)"
+          title={tr('cluster.ungroup')}
           onClick={() => {
             onChange(ops.ungroup(m, id))
             setHover(null)
@@ -605,7 +606,7 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
   const connectSource = connecting
   return (
     <div
-      className={`canvas ${dark ? 'dark' : ''} ${connecting ? 'connecting' : ''} ${editable ? '' : 'readonly'}`}
+      className={`canvas ${connecting ? 'connecting' : ''} ${editable ? '' : 'readonly'}`}
       ref={container}
       onPointerMove={(e) => {
         onPanMove(e)
@@ -654,16 +655,16 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
 
         {model && selected.length > 1 && (
           <div className="ds-selbar" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-            <span>{selected.length} nodos seleccionados</span>
+            <span>{tr('sel.count', { n: selected.length })}</span>
             <button
               onClick={() => {
                 const sgId = ops.freshId(model, 'grupo')
-                onChange(ops.groupNodes(model, selected, sgId, 'Grupo'))
+                onChange(ops.groupNodes(model, selected, sgId, tr('canvas.newGroup')))
                 pendingEdit.current = { kind: 'cluster', id: sgId }
                 setSelected([])
               }}
             >
-              <Icon name="group" /> Agrupar en subgrafo
+              <Icon name="group" /> {tr('sel.group')}
             </button>
             <button
               onClick={() => {
@@ -672,7 +673,7 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
                 onChange(m2)
               }}
             >
-              <Icon name="link" /> Encadenar
+              <Icon name="link" /> {tr('sel.chain')}
             </button>
             <button
               className="danger"
@@ -681,7 +682,7 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
                 setSelected([])
               }}
             >
-              <Icon name="trash" /> Eliminar
+              <Icon name="trash" /> {tr('sel.delete')}
             </button>
           </div>
         )}
@@ -689,28 +690,26 @@ export function FlowCanvas({ svg, model, readOnlyReason, onChange, dark, fitSign
 
       {!editable && readOnlyReason && (
         <div className="canvas-banner">
-          <Icon name="lock" /> Solo lectura: {readOnlyReason}
+          <Icon name="lock" /> {tr('canvas.readOnly', { reason: readOnlyReason })}
         </div>
       )}
       {editable && model && model.nodes.length === 0 && (
-        <div className="canvas-empty">Haz doble clic en el lienzo para crear tu primer nodo</div>
+        <div className="canvas-empty">{tr('canvas.empty')}</div>
       )}
 
       <div className="zoom-ctl" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-        <button onClick={() => zoomBy(1 / 1.2)} title="Alejar">
+        <button onClick={() => zoomBy(1 / 1.2)} title={tr('canvas.zoomOut')}>
           −
         </button>
         <span>{Math.round(view.k * 100)}%</span>
-        <button onClick={() => zoomBy(1.2)} title="Acercar">
+        <button onClick={() => zoomBy(1.2)} title={tr('canvas.zoomIn')}>
           +
         </button>
-        <button onClick={fit} title="Ajustar a la pantalla">
+        <button onClick={fit} title={tr('canvas.fit')}>
           <Icon name="fit" />
         </button>
       </div>
-      <div className="canvas-hint">
-        Doble clic: crear nodo · Arrastra un punto azul para conectar · Shift+clic: selección múltiple · Ctrl/⌘+rueda o pinza: zoom
-      </div>
+      <div className="canvas-hint">{tr('canvas.hint')}</div>
     </div>
   )
 }

@@ -1,11 +1,18 @@
 import type { Direction, EdgeHead, EdgeStroke, FlowEdge, FlowModel, FlowNode, NodeShape } from './model'
 import { emptyModel } from './model'
 
+export type ParseErrorCode = 'header' | 'endWithoutSubgraph' | 'missingEnd' | 'unexpected' | 'expectedNodeId' | 'unclosedQuotes' | 'unclosedShape'
+
+/** Error con código y parámetros: el texto se traduce en la interfaz. */
 export class ParseError extends Error {
   line: number
-  constructor(message: string, line: number) {
-    super(`Línea ${line}: ${message}`)
+  code: ParseErrorCode
+  params: Record<string, string>
+  constructor(code: ParseErrorCode, line: number, params: Record<string, string> = {}) {
+    super(`Line ${line}: ${code} ${JSON.stringify(params)}`)
+    this.code = code
     this.line = line
+    this.params = params
   }
 }
 
@@ -137,7 +144,7 @@ export function parseFlowchart(code: string): FlowModel {
 
   const header = lines[i]?.trim() ?? ''
   const hm = header.match(/^(flowchart|graph)(?:\s+(TB|TD|LR|RL|BT))?\s*;?\s*$/)
-  if (!hm) throw new ParseError('se esperaba "flowchart TD" (o graph) como cabecera', i + 1)
+  if (!hm) throw new ParseError('header', i + 1)
   model.keyword = hm[1] as 'flowchart' | 'graph'
   model.direction = normDir(hm[2] ?? 'TD')
   i++
@@ -171,7 +178,7 @@ export function parseFlowchart(code: string): FlowModel {
         continue
       }
       if (stmt === 'end') {
-        if (!stack.length) throw new ParseError('"end" sin subgraph abierto', lineNo)
+        if (!stack.length) throw new ParseError('endWithoutSubgraph', lineNo)
         stack.pop()
         continue
       }
@@ -208,7 +215,7 @@ export function parseFlowchart(code: string): FlowModel {
       parseChain(stmt, lineNo, touch, model.edges)
     }
   }
-  if (stack.length) throw new ParseError(`falta "end" para el subgraph "${stack[stack.length - 1]}"`, lines.length)
+  if (stack.length) throw new ParseError('missingEnd', lines.length, { name: stack[stack.length - 1] })
 
   // Los ids de subgrafo usados como extremos de aristas no son nodos.
   const sgIds = new Set(model.subgraphs.map((s) => s.id))
@@ -231,7 +238,7 @@ function parseChain(
   let prev = parseGroup(c, lineNo, touch)
   while (!c.done()) {
     const link = parseLink(c)
-    if (!link) throw new ParseError(`no se entiende "${c.rest()}"`, lineNo)
+    if (!link) throw new ParseError('unexpected', lineNo, { text: c.rest() })
     const next = parseGroup(c, lineNo, touch)
     for (const a of prev) for (const b of next) edges.push({ from: a, to: b, ...link })
     prev = next
@@ -262,7 +269,7 @@ function parseNode(
   touch: (id: string, label?: string, shape?: NodeShape, cls?: string) => FlowNode,
 ): string {
   const m = c.rest().match(ID_RE)
-  if (!m) throw new ParseError(`se esperaba un id de nodo en "${c.rest()}"`, lineNo)
+  if (!m) throw new ParseError('expectedNodeId', lineNo, { text: c.rest() })
   const id = m[0]
   c.pos += id.length
   let label: string | undefined
@@ -275,12 +282,12 @@ function parseNode(
     let text: string
     if (rest[p] === '"') {
       const endQ = rest.indexOf('"', p + 1)
-      if (endQ < 0) throw new ParseError('comillas sin cerrar', lineNo)
+      if (endQ < 0) throw new ParseError('unclosedQuotes', lineNo)
       text = rest.slice(p + 1, endQ)
       p = endQ + 1
       while (rest[p] === ' ') p++
       const cl = op.closes.find((x) => rest.startsWith(x.close, p))
-      if (!cl) throw new ParseError(`forma sin cerrar en el nodo "${id}"`, lineNo)
+      if (!cl) throw new ParseError('unclosedShape', lineNo, { id })
       shape = cl.shape
       p += cl.close.length
     } else {
@@ -289,7 +296,7 @@ function parseNode(
         const idx = rest.indexOf(cl.close, p)
         if (idx >= 0 && (!best || idx < best.idx)) best = { idx, ...cl }
       }
-      if (!best) throw new ParseError(`forma sin cerrar en el nodo "${id}"`, lineNo)
+      if (!best) throw new ParseError('unclosedShape', lineNo, { id })
       text = rest.slice(p, best.idx)
       shape = best.shape
       p = best.idx + best.close.length

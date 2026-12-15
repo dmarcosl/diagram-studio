@@ -1,10 +1,20 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Diagram Studio · editor visual de Mermaid</title>
+    <meta name="author" content="Daniel Marcos Lorrio" />
+    <meta name="description" content="Interactive visual editor for Mermaid diagrams with live code sync" />
+    <title>Diagram Studio</title>
+    <script>
+      // Aplica el tema antes de pintar para evitar un destello claro/oscuro
+      ;(function () {
+        var m = localStorage.getItem('diagram-studio:mode') || 'system'
+        var dark = m === 'dark' || (m === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

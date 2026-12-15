@@ -2,6 +2,14 @@
   "name": "diagram-studio",
   "private": true,
   "version": "0.0.0",
+  "description": "Interactive visual editor for Mermaid diagrams with live, bidirectional code sync",
+  "author": "Daniel Marcos Lorrio (https://github.com/dmarcosl)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dmarcosl/diagram-studio.git"
+  },
+  "homepage": "https://dmarcosl.github.io/diagram-studio/",
   "type": "module",
   "scripts": {
     "dev": "vite",

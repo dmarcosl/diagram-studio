@@ -1,15 +1,26 @@
 import { useEffect, useRef } from 'react'
-import { Annotation, EditorState, StateEffect, StateField } from '@codemirror/state'
+import { Annotation, Compartment, EditorState, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { oneDark } from '@codemirror/theme-one-dark'
-import { mermaidLanguage } from '../lib/mermaidLang'
+import { mermaidHighlight, mermaidLanguage } from '../lib/mermaidLang'
 
 interface Props {
   value: string
   onChange: (value: string) => void
   errorLine?: number
+  dark: boolean
 }
+
+const lightTheme = EditorView.theme({
+  '&': { backgroundColor: 'var(--code-bg)', color: 'var(--text)' },
+  '.cm-gutters': { backgroundColor: 'var(--code-bg)', color: '#9aa1ae', border: 'none' },
+  '.cm-activeLine': { backgroundColor: 'rgba(59, 123, 255, 0.06)' },
+  '.cm-activeLineGutter': { backgroundColor: 'rgba(59, 123, 255, 0.08)' },
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: 'rgba(59, 123, 255, 0.18) !important' },
+})
+
+const appearance = (dark: boolean) => (dark ? [oneDark, mermaidHighlight(true)] : [lightTheme, mermaidHighlight(false)])
 
 const External = Annotation.define<boolean>()
 const setErrorLine = StateEffect.define<number | null>()
@@ -34,7 +45,8 @@ const errorField = StateField.define<DecorationSet>({
  * Los cambios del usuario se notifican con onChange; cuando el valor cambia
  * desde fuera (canvas) se reemplaza el documento sin volver a notificar.
  */
-export function CodeEditor({ value, onChange, errorLine }: Props) {
+export function CodeEditor({ value, onChange, errorLine, dark }: Props) {
+  const themeComp = useRef(new Compartment())
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const onChangeRef = useRef(onChange)
@@ -53,8 +65,8 @@ export function CodeEditor({ value, onChange, errorLine }: Props) {
           drawSelection(),
           highlightActiveLine(),
           keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
-          oneDark,
           mermaidLanguage,
+          themeComp.current.of(appearance(dark)),
           errorField,
           EditorView.lineWrapping,
           EditorView.updateListener.of((u) => {
@@ -78,6 +90,10 @@ export function CodeEditor({ value, onChange, errorLine }: Props) {
       v.dispatch({ changes: { from: 0, to: cur.length, insert: value }, annotations: External.of(true) })
     }
   }, [value])
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: themeComp.current.reconfigure(appearance(dark)) })
+  }, [dark])
 
   useEffect(() => {
     view.current?.dispatch({ effects: setErrorLine.of(errorLine ?? null) })

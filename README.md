@@ -1,8 +1,44 @@
 # Diagram Studio
 
+**[English](#english) · [Español](#español)** · Live: https://dmarcosl.github.io/diagram-studio/
+
+---
+
+## English
+
+Interactive visual editor for diagrams that generates **Mermaid** code in real time — and the other way round: whatever you type in the code shows up on the canvas.
+
+### How it works
+
+- The **canvas** shows exactly what Mermaid renders, with an interactive layer on top.
+- An **internal model** (nodes, links, subgraphs) is kept in sync both ways:
+  - Canvas → model → Mermaid code → render.
+  - Code → parser → model → canvas.
+- If the code uses syntax the visual editor does not understand yet, the diagram is still shown and the canvas becomes read-only.
+
+### Interactions (flowchart)
+
+| Action | How |
+|---|---|
+| Create a node | Double-click the canvas (or inside a subgraph), or the **+ Node** button |
+| Edit text | Double-click a node, link or subgraph title, or **Enter** on the selected node |
+| Connect | Drag one of the blue dots (or the ↗ button) onto another node or subgraph |
+| New connected node | Drag a blue dot onto empty space, or press **Tab** on a selected node |
+| Shape, color, delete | Toolbar shown when hovering a node |
+| Link style | Hover a link: stroke, arrowhead, bidirectional, reverse |
+| Multi-select | Shift + click → group into subgraph, chain, delete |
+| Undo / redo | ⌘Z / ⌘⇧Z |
+| Pan / zoom | Drag the background / ⌘ + wheel or pinch |
+
+Also: direction (TD/LR/BT/RL), light/dark mode following the system (or forced), optional Mermaid palettes, templates, SVG/PNG export, share link (the diagram travels in the URL), autosave in the browser, and English/Spanish UI picked from the browser language.
+
+---
+
+## Español
+
 Editor visual e interactivo de diagramas que genera código **Mermaid** en tiempo real, y al revés: lo que escribas en el código se refleja en el canvas.
 
-## Cómo funciona
+### Cómo funciona
 
 - El **canvas** muestra exactamente lo que renderiza Mermaid, con una capa interactiva encima.
 - Un **modelo interno** (nodos, conexiones, subgrafos) se sincroniza en las dos direcciones:
@@ -10,7 +46,7 @@ Editor visual e interactivo de diagramas que genera código **Mermaid** en tiemp
   - Código → parser → modelo → canvas.
 - Si el código usa sintaxis que el editor visual aún no entiende, el diagrama se sigue mostrando y el canvas pasa a solo lectura.
 
-## Interacciones (flowchart)
+### Interacciones (flowchart)
 
 | Acción | Cómo |
 |---|---|
@@ -24,38 +60,46 @@ Editor visual e interactivo de diagramas que genera código **Mermaid** en tiemp
 | Deshacer / rehacer | ⌘Z / ⌘⇧Z |
 | Mover / zoom | Arrastra el fondo / ⌘ + rueda o pinza |
 
-También incluye dirección (TD/LR/BT/RL), temas de Mermaid, plantillas, exportación a SVG/PNG, enlace para compartir (el diagrama va en la URL) y guardado automático en el navegador.
+También: dirección (TD/LR/BT/RL), modo claro/oscuro según el sistema (o forzado), paletas de Mermaid opcionales, plantillas, exportación a SVG/PNG, enlace para compartir (el diagrama va en la URL), guardado automático en el navegador e interfaz en inglés/español según el idioma del navegador.
 
-## Desarrollo
+---
+
+## Development / Desarrollo
 
 ```bash
 npm install
 npm run dev
 ```
 
-Cada push a `main` se despliega en GitHub Pages mediante `.github/workflows/deploy.yml`.
-
-## Estructura
+Every push to `main` is deployed to GitHub Pages via `.github/workflows/deploy.yml`.
 
 ```
 src/
+  i18n/                    # en.ts (keys), es.ts, provider + browser language detection
   diagrams/
-    registry.ts            # tipos de diagrama disponibles y plantillas
+    registry.ts            # diagram types and templates
     flowchart/
-      model.ts             # modelo interno
-      parse.ts             # código Mermaid → modelo
-      serialize.ts         # modelo → código Mermaid
-      ops.ts               # operaciones del canvas (puras)
-      svgIndex.ts          # enlaza el SVG renderizado con el modelo
+      model.ts             # internal model
+      parse.ts             # Mermaid code → model
+      serialize.ts         # model → Mermaid code
+      ops.ts               # canvas operations (pure)
+      svgIndex.ts          # links the rendered SVG to the model
   components/
-    FlowCanvas.tsx         # canvas interactivo
-    CodeEditor.tsx         # editor CodeMirror
-  lib/                     # render de Mermaid, resaltado, exportar/compartir
+    FlowCanvas.tsx         # interactive canvas
+    CodeEditor.tsx         # CodeMirror editor
+  lib/                     # Mermaid rendering & themes, color scheme, export/share
 ```
 
-## Hoja de ruta
+To add a language, copy `src/i18n/es.ts`, translate it and register it in `src/i18n/index.tsx`.
 
-- [x] Flowchart de Mermaid, bidireccional
-- [ ] Diagramas de secuencia
-- [ ] Diagramas de clases, estados y entidad-relación
+## Roadmap
+
+- [x] Mermaid flowchart, bidirectional
+- [x] English / Spanish, light / dark mode
+- [ ] Sequence diagrams
+- [ ] Class, state and entity-relationship diagrams
 - [ ] Graphviz (DOT)
+
+## Author & license / Autor y licencia
+
+Made by **[Daniel Marcos Lorrio](https://github.com/dmarcosl)**. Released under the [MIT License](LICENSE).
