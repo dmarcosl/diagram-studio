@@ -17,8 +17,8 @@ export async function renderNomnoml(code: string, dark: boolean): Promise<string
   const nomnoml = await import('nomnoml')
   // Directivas de estilo por defecto (las del propio código tienen prioridad, al ir después)
   const theme = dark
-    ? '#stroke: #a9b1c7\n#fill: #262a36; #1f222c\n#background: transparent\n#font: Inter\n'
-    : '#stroke: #33322E\n#fill: #eee8d5; #fdf6e3\n#background: transparent\n#font: Inter\n'
+    ? '#stroke: #a9b1c7\n#fill: #262a36; #1f222c\n#background: transparent\n#font: Helvetica\n'
+    : '#stroke: #33322E\n#fill: #eee8d5; #fdf6e3\n#background: transparent\n#font: Helvetica\n'
   return nomnoml.renderSvg(theme + code)
 }
 
