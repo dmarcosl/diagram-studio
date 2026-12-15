@@ -62,6 +62,8 @@ export default function App() {
   const immediate = useRef(true)
   const history = useRef<{ stack: string[]; i: number }>({ stack: [], i: -1 })
   const [hist, setHist] = useState({ canUndo: false, canRedo: false })
+  /** Último código que se ha renderizado sin errores (es el que va a la URL) */
+  const [lastGood, setLastGood] = useState<string | null>(null)
 
   const notify = (msg: string) => {
     setToast(msg)
@@ -77,6 +79,18 @@ export default function App() {
   }, [dark])
   useEffect(() => localStorage.setItem(PALETTE_KEY, palette), [palette])
   useEffect(() => localStorage.setItem(MODE_KEY, mode), [mode])
+
+  // La URL refleja el diagrama: se actualiza poco después de la última interacción,
+  // solo con código sin errores y sin añadir entradas al historial del navegador.
+  const shareUrl = (c: string) => `${location.origin}${location.pathname}${location.search}#c=${encodeCode(c)}`
+  useEffect(() => {
+    if (lastGood === null) return
+    const tm = window.setTimeout(() => {
+      const url = shareUrl(lastGood)
+      if (url !== location.href) window.history.replaceState(window.history.state, '', url)
+    }, 1000)
+    return () => window.clearTimeout(tm)
+  }, [lastGood])
 
   // Código -> tipo + modelo + render (con debounce cuando se escribe a mano)
   useEffect(() => {
@@ -108,6 +122,7 @@ export default function App() {
       if (out !== null) setSvg(out)
       else if (d.id !== kind) setSvg('')
       setStatus({ parseError, renderError })
+      if (!renderError) setLastGood(code)
       localStorage.setItem(STORAGE_KEY, code)
       localStorage.setItem(TYPE_CODE_KEY(d.id), code)
       const h = history.current
@@ -200,8 +215,8 @@ export default function App() {
     notify(t('app.codeCopied'))
   }
   const share = async () => {
-    const url = `${location.origin}${location.pathname}#c=${encodeCode(code)}`
-    window.history.replaceState(null, '', url)
+    const url = shareUrl(lastGood ?? code)
+    window.history.replaceState(window.history.state, '', url)
     await navigator.clipboard.writeText(url)
     notify(t('app.linkCopied'))
   }
