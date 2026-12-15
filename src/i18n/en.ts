@@ -28,7 +28,7 @@ export const en = {
   'app.codeCopied': 'Code copied',
   'app.rasterError': 'Could not rasterize the SVG',
 
-  'panel.code': 'Mermaid code',
+  'panel.code': '{lang} code',
   'panel.copy': 'Copy',
   'panel.copyTitle': 'Copy code',
   'panel.synced': 'Synced',
@@ -49,6 +49,7 @@ export const en = {
   'canvas.zoomOut': 'Zoom out',
   'canvas.zoomIn': 'Zoom in',
   'canvas.fit': 'Fit to screen',
+  'canvas.multilineHint': 'One item per line · ⌘/Ctrl+Enter to save · Esc to cancel',
   'canvas.dragToConnect': 'Drag to connect',
   'canvas.newNode': 'New node',
   'canvas.newGroup': 'Group',

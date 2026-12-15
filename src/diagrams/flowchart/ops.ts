@@ -1,5 +1,6 @@
 // Operaciones del canvas sobre el modelo. Todas son puras: devuelven un modelo nuevo.
 import type { Direction, EdgeHead, EdgeStroke, FlowModel, NodeShape } from './model'
+import { withFill } from '../common'
 
 type Op<A extends unknown[]> = (m: FlowModel, ...args: A) => FlowModel
 
@@ -42,12 +43,8 @@ export const setShape: Op<[id: string, shape: NodeShape]> = (m, id, shape) => {
 export const setNodeFill: Op<[ids: string[], fill: string | null]> = (m, ids, fill) => {
   const r = clone(m)
   for (const id of ids) {
-    const rest = (r.styles[id] ?? '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s) => s && !/^(fill|stroke|color):/.test(s))
-    if (fill) rest.unshift(`fill:${fill}`, `stroke:${shade(fill)}`, `color:${textColorFor(fill)}`)
-    if (rest.length) r.styles[id] = rest.join(',')
+    const css = withFill(r.styles[id], fill)
+    if (css) r.styles[id] = css
     else delete r.styles[id]
   }
   return r
@@ -162,20 +159,4 @@ export const moveToSubgraph: Op<[ids: string[], sgId: string | undefined]> = (m,
   const set = new Set(ids)
   for (const n of r.nodes) if (set.has(n.id)) n.parent = sgId
   return r
-}
-
-function hexToRgb(hex: string) {
-  const h = hex.replace('#', '')
-  const v = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16)
-  return [(v >> 16) & 255, (v >> 8) & 255, v & 255]
-}
-
-function shade(hex: string) {
-  const [r, g, b] = hexToRgb(hex).map((c) => Math.round(c * 0.7))
-  return '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')
-}
-
-function textColorFor(hex: string) {
-  const [r, g, b] = hexToRgb(hex)
-  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#1f2328' : '#ffffff'
 }

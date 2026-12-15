@@ -3,13 +3,14 @@ import { Annotation, Compartment, EditorState, StateEffect, StateField } from '@
 import { Decoration, type DecorationSet, EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { oneDark } from '@codemirror/theme-one-dark'
-import { mermaidHighlight, mermaidLanguage } from '../lib/mermaidLang'
+import { dotLanguage, mermaidHighlight, mermaidLanguage } from '../lib/mermaidLang'
 
 interface Props {
   value: string
   onChange: (value: string) => void
   errorLine?: number
   dark: boolean
+  language: 'mermaid' | 'dot'
 }
 
 const lightTheme = EditorView.theme({
@@ -45,8 +46,9 @@ const errorField = StateField.define<DecorationSet>({
  * Los cambios del usuario se notifican con onChange; cuando el valor cambia
  * desde fuera (canvas) se reemplaza el documento sin volver a notificar.
  */
-export function CodeEditor({ value, onChange, errorLine, dark }: Props) {
+export function CodeEditor({ value, onChange, errorLine, dark, language }: Props) {
   const themeComp = useRef(new Compartment())
+  const langComp = useRef(new Compartment())
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const onChangeRef = useRef(onChange)
@@ -65,7 +67,7 @@ export function CodeEditor({ value, onChange, errorLine, dark }: Props) {
           drawSelection(),
           highlightActiveLine(),
           keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
-          mermaidLanguage,
+          langComp.current.of(language === 'dot' ? dotLanguage : mermaidLanguage),
           themeComp.current.of(appearance(dark)),
           errorField,
           EditorView.lineWrapping,
@@ -94,6 +96,10 @@ export function CodeEditor({ value, onChange, errorLine, dark }: Props) {
   useEffect(() => {
     view.current?.dispatch({ effects: themeComp.current.reconfigure(appearance(dark)) })
   }, [dark])
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: langComp.current.reconfigure(language === 'dot' ? dotLanguage : mermaidLanguage) })
+  }, [language])
 
   useEffect(() => {
     view.current?.dispatch({ effects: setErrorLine.of(errorLine ?? null) })

@@ -30,7 +30,7 @@ export const es: Record<MessageKey, string> = {
   'app.codeCopied': 'Código copiado',
   'app.rasterError': 'No se pudo rasterizar el SVG',
 
-  'panel.code': 'Código Mermaid',
+  'panel.code': 'Código {lang}',
   'panel.copy': 'Copiar',
   'panel.copyTitle': 'Copiar código',
   'panel.synced': 'Sincronizado',
@@ -51,6 +51,7 @@ export const es: Record<MessageKey, string> = {
   'canvas.zoomOut': 'Alejar',
   'canvas.zoomIn': 'Acercar',
   'canvas.fit': 'Ajustar a la pantalla',
+  'canvas.multilineHint': 'Un elemento por línea · ⌘/Ctrl+Enter para guardar · Esc para cancelar',
   'canvas.dragToConnect': 'Arrastra para conectar',
   'canvas.newNode': 'Nuevo nodo',
   'canvas.newGroup': 'Grupo',

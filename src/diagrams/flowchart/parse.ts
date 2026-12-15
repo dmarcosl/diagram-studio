@@ -1,20 +1,8 @@
 import type { Direction, EdgeHead, EdgeStroke, FlowEdge, FlowModel, FlowNode, NodeShape } from './model'
 import { emptyModel } from './model'
+import { ParseError } from '../parseError'
 
-export type ParseErrorCode = 'header' | 'endWithoutSubgraph' | 'missingEnd' | 'unexpected' | 'expectedNodeId' | 'unclosedQuotes' | 'unclosedShape'
-
-/** Error con código y parámetros: el texto se traduce en la interfaz. */
-export class ParseError extends Error {
-  line: number
-  code: ParseErrorCode
-  params: Record<string, string>
-  constructor(code: ParseErrorCode, line: number, params: Record<string, string> = {}) {
-    super(`Line ${line}: ${code} ${JSON.stringify(params)}`)
-    this.code = code
-    this.line = line
-    this.params = params
-  }
-}
+export { ParseError }
 
 const PASSTHROUGH_RE = /^(classDef|class|click|linkStyle|accTitle|accDescr)\b/
 const ID_RE = /^[A-Za-z0-9_À-￿][A-Za-z0-9_À-￿]*/

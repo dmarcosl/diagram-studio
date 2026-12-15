@@ -55,3 +55,34 @@ const lightStyle = HighlightStyle.define([
 
 export const mermaidLanguage = lang
 export const mermaidHighlight = (dark: boolean) => syntaxHighlighting(dark ? darkStyle : lightStyle)
+
+// Resaltado sencillo de Graphviz DOT
+const DOT_KEYWORDS = /^(strict|digraph|graph|subgraph|node|edge)\b/i
+
+export const dotLanguage = StreamLanguage.define<{ inComment: boolean }>({
+  startState: () => ({ inComment: false }),
+  token(stream, state) {
+    if (state.inComment) {
+      if (stream.match(/^.*?\*\//)) state.inComment = false
+      else stream.skipToEnd()
+      return 'comment'
+    }
+    if (stream.match('/*')) {
+      state.inComment = true
+      return 'comment'
+    }
+    if (stream.match('//') || (stream.sol() && stream.match('#'))) {
+      stream.skipToEnd()
+      return 'comment'
+    }
+    if (stream.match(/^"(?:[^"\\]|\\.)*"?/)) return 'string'
+    if (stream.match(/^<[^>]*>/)) return 'string'
+    if (stream.match(/^(->|--)/)) return 'operator'
+    if (stream.match(DOT_KEYWORDS)) return 'keyword'
+    if (stream.match(/^[\w.]+(?=\s*=)/)) return 'typeName'
+    if (stream.match(/^[[\]{}=;,]/)) return 'bracket'
+    if (stream.match(/^[\w\u00C0-\uFFFF.]+/)) return 'variableName'
+    stream.next()
+    return null
+  },
+})

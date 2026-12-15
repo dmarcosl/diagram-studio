@@ -1,19 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CodeEditor } from './components/CodeEditor'
-import { FlowCanvas } from './components/FlowCanvas'
+import { DiagramCanvas } from './components/DiagramCanvas'
 import { Icon } from './components/Icon'
-import type { Direction, FlowModel } from './diagrams/flowchart/model'
-import { parseFlowchart, ParseError, type ParseErrorCode } from './diagrams/flowchart/parse'
-import { serializeFlowchart } from './diagrams/flowchart/serialize'
-import * as ops from './diagrams/flowchart/ops'
-import { DIAGRAM_TYPES, FLOWCHART_TEMPLATES } from './diagrams/registry'
+import { ParseError } from './diagrams/parseError'
+import { DIAGRAMS, detectDiagram, getDiagram } from './diagrams/registry'
+import type { DiagramId } from './diagrams/types'
 import { detectLang, LANGS, useI18n, type Lang } from './i18n'
 import { CANVAS_BG, renderMermaid, type Palette } from './lib/mermaid'
+import { renderGraphviz } from './lib/graphviz'
 import { useIsDark, type ColorMode } from './lib/colorScheme'
 import { decodeCode, download, encodeCode, svgToPng } from './lib/share'
 import './App.css'
 
 const STORAGE_KEY = 'diagram-studio:code'
+const TYPE_CODE_KEY = (id: DiagramId) => `diagram-studio:code:${id}`
 const PALETTE_KEY = 'diagram-studio:palette'
 const MODE_KEY = 'diagram-studio:mode'
 
@@ -26,11 +26,11 @@ function initialCode(): string {
     const c = decodeCode(m[1])
     if (c) return c
   }
-  return localStorage.getItem(STORAGE_KEY) ?? FLOWCHART_TEMPLATES[0].code[detectLang()]
+  return localStorage.getItem(STORAGE_KEY) ?? DIAGRAMS[0].templates[0].code[detectLang()]
 }
 
 interface Status {
-  parseError: { code?: ParseErrorCode; params?: Record<string, string>; message: string; line?: number } | null
+  parseError: { code?: string; params?: Record<string, string>; message: string; line?: number } | null
   renderError: string | null
 }
 
@@ -44,7 +44,10 @@ const MODES: { mode: ColorMode; icon: string }[] = [
 export default function App() {
   const { t, lang, setLang } = useI18n()
   const [code, setCode] = useState(initialCode)
-  const [model, setModel] = useState<FlowModel | null>(null)
+  const [kind, setKind] = useState<DiagramId>(() => detectDiagram(code)?.id ?? DIAGRAMS[0].id)
+  const def = getDiagram(kind)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [model, setModel] = useState<any>(null)
   const [svg, setSvg] = useState('')
   const [status, setStatus] = useState<Status>({ parseError: null, renderError: null })
   const [palette, setPalette] = useState<Palette>(() => {
@@ -75,32 +78,38 @@ export default function App() {
   useEffect(() => localStorage.setItem(PALETTE_KEY, palette), [palette])
   useEffect(() => localStorage.setItem(MODE_KEY, mode), [mode])
 
-  // Código -> modelo + render (con debounce cuando se escribe a mano)
+  // Código -> tipo + modelo + render (con debounce cuando se escribe a mano)
   useEffect(() => {
     let cancelled = false
     const run = async () => {
-      let parsed: FlowModel | null = null
+      const detected = detectDiagram(code)
+      const d = detected ?? getDiagram(kind)
+      let parsed: unknown = null
       let parseError: Status['parseError'] = null
       try {
-        parsed = parseFlowchart(code)
+        parsed = d.parse(code)
       } catch (e) {
         parseError =
-          e instanceof ParseError
-            ? { code: e.code, params: e.params, line: e.line, message: e.message }
-            : { message: (e as Error).message }
+          e instanceof ParseError ? { code: e.code, params: e.params, line: e.line, message: e.message } : { message: (e as Error).message }
       }
       let renderError: string | null = null
       let out: string | null = null
       try {
-        out = await renderMermaid(code, palette, dark)
+        out = d.engine === 'graphviz' ? await renderGraphviz(code, dark) : await renderMermaid(code, palette, dark)
       } catch (e) {
-        renderError = ((e as Error).message || String(e)).split('\n').slice(0, 4).join('\n')
+        renderError = ((e as Error).message || String(e)).split('\n').slice(0, 5).join('\n')
       }
       if (cancelled) return
+      if (d.id !== kind) {
+        setKind(d.id)
+        setFitSignal((x) => x + 1)
+      }
       setModel(parsed)
       if (out !== null) setSvg(out)
+      else if (d.id !== kind) setSvg('')
       setStatus({ parseError, renderError })
       localStorage.setItem(STORAGE_KEY, code)
+      localStorage.setItem(TYPE_CODE_KEY(d.id), code)
       const h = history.current
       if (h.stack[h.i] !== code) {
         h.stack = h.stack.slice(0, h.i + 1)
@@ -117,19 +126,32 @@ export default function App() {
       cancelled = true
       window.clearTimeout(tm)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, palette, dark])
 
-  const onCanvasChange = useCallback((m: FlowModel) => {
-    immediate.current = true
-    setModel(m)
-    setCode(serializeFlowchart(m))
-  }, [])
+  const onCanvasChange = useCallback(
+    (m: unknown) => {
+      immediate.current = true
+      setModel(m)
+      setCode(def.serialize(m))
+    },
+    [def],
+  )
 
   const onEditorChange = useCallback((c: string) => setCode(c), [])
 
   const loadCode = (c: string) => {
     immediate.current = true
     setCode(c)
+    setTimeout(() => setFitSignal((x) => x + 1), 300)
+  }
+
+  /** Cambia de tipo: recupera el último diagrama de ese tipo o su plantilla de ejemplo. */
+  const switchKind = (id: DiagramId) => {
+    if (id === kind) return
+    const d = getDiagram(id)
+    const saved = localStorage.getItem(TYPE_CODE_KEY(id))
+    loadCode(saved && d.detect(saved) ? saved : d.templates[0].code[lang])
   }
 
   const step = useCallback((d: number) => {
@@ -186,8 +208,9 @@ export default function App() {
   const bg = dark ? CANVAS_BG.dark : CANVAS_BG.light
   const exportSvg = () => {
     if (!svg) return
-    // Fondo explícito para que el SVG exportado se lea igual fuera de la app
-    const withBg = svg.replace(/<svg([^>]*?)style="/, `<svg$1style="background-color:${bg};`)
+    const withBg = /<svg[^>]*\sstyle="/.test(svg)
+      ? svg.replace(/<svg([^>]*?)\sstyle="/, `<svg$1 style="background-color:${bg};`)
+      : svg.replace(/<svg/, `<svg style="background-color:${bg}"`)
     download('diagram.svg', new Blob([withBg], { type: 'image/svg+xml' }))
   }
   const exportPng = async () => {
@@ -198,25 +221,25 @@ export default function App() {
       notify(t('app.rasterError'))
     }
   }
-  const addNode = () => {
-    if (!model) return
-    onCanvasChange(ops.addNode(model, ops.freshId(model), t('canvas.newNode')))
-  }
-  const setDir = (d: Direction) => model && onCanvasChange(ops.setDirection(model, d))
+
+  // El botón "+" pasa por el canvas para poder abrir la edición del elemento creado
+  const [addSignal, setAddSignal] = useState(0)
 
   const readOnlyReason = status.parseError ? t(status.renderError ? 'canvas.reason.errors' : 'canvas.reason.unsupported') : undefined
 
   const pe = status.parseError
-  const parseMessage = pe
-    ? pe.code
-      ? t('parse.line', { line: pe.line ?? '?', message: t(`parse.${pe.code}`, pe.params) })
-      : pe.message
-    : ''
+  const parseMessage = pe ? (pe.code ? t('parse.line', { line: pe.line ?? '?', message: t(`parse.${pe.code}`, pe.params) }) : pe.message) : ''
 
-  const families = DIAGRAM_TYPES.reduce<Record<string, typeof DIAGRAM_TYPES>>((acc, d) => {
-    ;(acc[d.family] ||= []).push(d)
-    return acc
-  }, {})
+  const families = useMemo(
+    () =>
+      DIAGRAMS.reduce<Record<string, typeof DIAGRAMS>>((acc, d) => {
+        ;(acc[d.family] ||= []).push(d)
+        return acc
+      }, {}),
+    [],
+  )
+
+  const langName = def.engine === 'graphviz' ? 'DOT' : 'Mermaid'
 
   return (
     <div className="app">
@@ -228,13 +251,12 @@ export default function App() {
           Diagram Studio
         </a>
 
-        <select className="type-select" value="mermaid-flowchart" onChange={() => undefined} title={t('app.diagramType')}>
+        <select className="type-select" value={kind} onChange={(e) => switchKind(e.target.value as DiagramId)} title={t('app.diagramType')}>
           {Object.entries(families).map(([fam, types]) => (
             <optgroup key={fam} label={fam}>
               {types.map((d) => (
-                <option key={d.id} value={d.id} disabled={!d.available}>
+                <option key={d.id} value={d.id}>
                   {fam} · {t(d.labelKey)}
-                  {d.available ? '' : ` ${t('app.soon')}`}
                 </option>
               ))}
             </optgroup>
@@ -243,17 +265,13 @@ export default function App() {
 
         <div className="sep" />
 
-        <div className="seg" title={t('app.direction')}>
-          {(['TD', 'LR', 'BT', 'RL'] as Direction[]).map((d) => (
-            <button key={d} className={model?.direction === d ? 'on' : ''} disabled={!model} onClick={() => setDir(d)}>
-              {{ TD: '↓', LR: '→', BT: '↑', RL: '←' }[d]} {d}
-            </button>
-          ))}
-        </div>
+        {def.controls?.(model, onCanvasChange, t)}
 
-        <button className="btn primary" disabled={!model} onClick={addNode}>
-          <Icon name="plus" /> {t('app.addNode')}
-        </button>
+        {def.add && (
+          <button className="btn primary" disabled={!model} onClick={() => setAddSignal((x) => x + 1)}>
+            <Icon name="plus" /> {t(def.addLabelKey ?? 'app.addNode')}
+          </button>
+        )}
 
         <div className="seg">
           <button onClick={() => step(-1)} disabled={!hist.canUndo} title={t('app.undo')}>
@@ -270,18 +288,15 @@ export default function App() {
           className="small-select"
           value=""
           onChange={(e) => {
-            const tpl = FLOWCHART_TEMPLATES[Number(e.target.value)]
-            if (tpl && confirm(t('app.replaceConfirm', { name: t(tpl.nameKey) }))) {
-              loadCode(tpl.code[lang])
-              setTimeout(() => setFitSignal((x) => x + 1), 300)
-            }
+            const tpl = def.templates[Number(e.target.value)]
+            if (tpl && confirm(t('app.replaceConfirm', { name: t(tpl.nameKey) }))) loadCode(tpl.code[lang])
           }}
           title={t('app.templatesTitle')}
         >
           <option value="" disabled>
             {t('app.templates')}
           </option>
-          {FLOWCHART_TEMPLATES.map((tpl, i) => (
+          {def.templates.map((tpl, i) => (
             <option key={tpl.nameKey} value={i}>
               {t(tpl.nameKey)}
             </option>
@@ -296,13 +311,15 @@ export default function App() {
           ))}
         </div>
 
-        <select className="small-select" value={palette} onChange={(e) => setPalette(e.target.value as Palette)} title={t('app.palette')}>
-          {PALETTES.map((p) => (
-            <option key={p} value={p}>
-              {t(`app.palette.${p}`)}
-            </option>
-          ))}
-        </select>
+        {def.engine === 'mermaid' && (
+          <select className="small-select" value={palette} onChange={(e) => setPalette(e.target.value as Palette)} title={t('app.palette')}>
+            {PALETTES.map((p) => (
+              <option key={p} value={p}>
+                {t(`app.palette.${p}`)}
+              </option>
+            ))}
+          </select>
+        )}
 
         <select className="small-select" value={lang} onChange={(e) => setLang(e.target.value as Lang)} title={t('app.language')} aria-label={t('app.language')}>
           {LANGS.map((l) => (
@@ -326,14 +343,24 @@ export default function App() {
       </header>
 
       <main className="workspace">
-        <FlowCanvas svg={svg} model={model} readOnlyReason={readOnlyReason} onChange={onCanvasChange} fitSignal={fitSignal} />
+        <DiagramCanvas
+          key={def.id}
+          svg={svg}
+          model={model}
+          adapter={def.adapter}
+          readOnlyReason={readOnlyReason}
+          onChange={onCanvasChange}
+          fitSignal={fitSignal}
+          addSignal={addSignal}
+          onAdd={def.add ? (m) => def.add!(m, t) : undefined}
+        />
 
         <div className="resizer" onPointerDown={startResize} />
 
         <aside className="code-panel" style={{ width: panelWidth }}>
           <div className="panel-head">
             <span className="panel-title">
-              <Icon name="file" /> {t('panel.code')}
+              <Icon name="file" /> {t('panel.code', { lang: langName })}
             </span>
             <span className={`sync ${status.parseError || status.renderError ? 'warn' : 'ok'}`}>
               {status.renderError ? (
@@ -354,12 +381,12 @@ export default function App() {
               <Icon name="copy" /> {t('panel.copy')}
             </button>
           </div>
-          <CodeEditor value={code} onChange={onEditorChange} errorLine={status.parseError?.line} dark={dark} />
+          <CodeEditor value={code} onChange={onEditorChange} errorLine={status.parseError?.line} dark={dark} language={def.engine === 'graphviz' ? 'dot' : 'mermaid'} />
           {(status.renderError || status.parseError) && (
             <div className="errors">
               {status.renderError && (
                 <div className="err">
-                  <strong>Mermaid:</strong>
+                  <strong>{def.engine === 'graphviz' ? 'Graphviz' : 'Mermaid'}:</strong>
                   <pre>{status.renderError}</pre>
                 </div>
               )}
@@ -371,9 +398,7 @@ export default function App() {
             </div>
           )}
           <div className="panel-foot">
-            <span className="stats-text">
-              {model && t('panel.stats', { nodes: model.nodes.length, edges: model.edges.length, subgraphs: model.subgraphs.length })}
-            </span>
+            <span className="stats-text">{model && def.stats(model, t)}</span>
             <span className="credits">
               {t('footer.by')}{' '}
               <a href={AUTHOR.url} target="_blank" rel="noreferrer">

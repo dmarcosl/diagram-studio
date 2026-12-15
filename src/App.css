@@ -246,41 +246,46 @@
   overflow: visible;
 }
 
-/* Interacción sobre el SVG de Mermaid */
-.canvas:not(.readonly) .stage [data-ds-node] {
+/* Interacción sobre el SVG renderizado */
+.canvas:not(.readonly) .stage [data-ds-kind] {
   cursor: pointer;
 }
-.canvas:not(.readonly) .stage [data-ds-node]:hover > :is(rect, circle, polygon, path, ellipse),
-.canvas:not(.readonly) .stage [data-ds-node]:hover > g > :is(rect, circle, polygon, path, ellipse) {
+.canvas.readonly .stage [data-ds-kind] {
+  pointer-events: none;
+}
+.canvas:not(.readonly) .stage g[data-ds-kind]:hover > :is(rect, circle, polygon, path, ellipse),
+.canvas:not(.readonly) .stage g[data-ds-kind]:hover > g > :is(rect, circle, polygon, path, ellipse) {
   filter: drop-shadow(0 0 4px rgba(79, 140, 255, 0.75));
 }
-.stage .ds-selected > :is(rect, circle, polygon, path, ellipse),
-.stage .ds-selected > g > :is(rect, circle, polygon, path, ellipse) {
+.stage g.ds-selected > :is(rect, circle, polygon, path, ellipse),
+.stage g.ds-selected > g > :is(rect, circle, polygon, path, ellipse),
+.stage rect.ds-selected {
   stroke: var(--accent) !important;
   stroke-width: 2.5px !important;
   filter: drop-shadow(0 0 6px rgba(79, 140, 255, 0.6));
 }
-.stage .ds-edge-hit {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 16px;
+.stage :is(line, path).ds-selected {
+  stroke: var(--accent) !important;
+  stroke-width: 3px !important;
+}
+.stage .ds-hit {
+  fill: none !important;
+  stroke: transparent !important;
+  stroke-width: 16px !important;
   pointer-events: stroke;
   cursor: pointer;
 }
-.canvas.readonly .stage .ds-edge-hit {
+.canvas.readonly .stage .ds-hit {
   pointer-events: none;
 }
-.stage .ds-edge-hit:hover {
-  stroke: rgba(79, 140, 255, 0.22);
-}
-.stage [data-ds-edge].edgeLabel {
-  cursor: pointer;
+.stage .ds-hit:hover {
+  stroke: rgba(79, 140, 255, 0.22) !important;
 }
 .canvas.connecting,
 .canvas.connecting .stage * {
   cursor: crosshair !important;
 }
-.canvas.connecting .stage [data-ds-node]:hover > :is(rect, circle, polygon, path, ellipse) {
+.canvas.connecting .stage g[data-ds-kind]:hover > :is(rect, circle, polygon, path, ellipse) {
   stroke: var(--ok) !important;
   stroke-width: 3px !important;
 }
@@ -450,6 +455,28 @@
   outline: none;
   box-shadow: var(--shadow);
   z-index: 20;
+}
+
+.ds-inline-edit.multiline {
+  transform: translate(-50%, 0);
+  text-align: left;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.45;
+  resize: both;
+}
+.ds-edit-hint {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  margin-top: -6px;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--float-bg);
+  border: 1px solid var(--float-border);
+  padding: 2px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .ds-connect-line {
