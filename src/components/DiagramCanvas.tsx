@@ -129,7 +129,10 @@ export function DiagramCanvas<M>({ svg, model, adapter, readOnlyReason, onChange
   }, [fitSignal, fit])
 
   // ---------- Geometría ----------
-  const findEl = useCallback((t: Target): Element | null => stage.current?.querySelector(`${sel(t)}:not(.ds-hit)`) ?? null, [])
+  const findEl = useCallback((t: Target): Element | null => {
+    const a = adapterRef.current.anchor?.(t) ?? t
+    return stage.current?.querySelector(`${sel(a)}:not(.ds-hit)`) ?? null
+  }, [])
 
   const rectOf = useCallback(
     (t: Target): Rect | null => {
@@ -559,6 +562,10 @@ export function DiagramCanvas<M>({ svg, model, adapter, readOnlyReason, onChange
               style={{ left: editing.x, top: editing.y, width: editing.w }}
               value={editing.value}
               placeholder={editing.placeholder}
+              onFocus={(e) => {
+                const n = e.currentTarget.value.length
+                e.currentTarget.setSelectionRange(n, n)
+              }}
               onChange={(e) => setEditing({ ...editing, value: e.target.value })}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) commitEdit()

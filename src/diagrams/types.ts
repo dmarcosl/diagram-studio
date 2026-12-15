@@ -52,6 +52,8 @@ export interface EditSpec {
 export interface CanvasAdapter<M> {
   /** Anota el SVG con data-ds-kind / data-ds-id y añade zonas de impacto. */
   index(svg: SVGSVGElement, model: M): void
+  /** Elemento visual al que se ancla un objetivo "virtual" (p. ej. los miembros de una clase). */
+  anchor?(t: Target): Target
   /** Dónde colocar la barra flotante de cada tipo de elemento. */
   placement?(t: Target): 'above' | 'top-left' | 'mid'
   getText?(model: M, t: Target): EditSpec | null
