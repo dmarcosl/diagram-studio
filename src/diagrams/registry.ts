@@ -1,11 +1,12 @@
 // Registro de tipos de diagrama disponibles.
 import type { DiagramDef, DiagramId } from './types'
 import { flowchartDef } from './flowchart'
+import { sequenceDef } from './sequence'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyDiagram = DiagramDef<any>
 
-export const DIAGRAMS: AnyDiagram[] = [flowchartDef]
+export const DIAGRAMS: AnyDiagram[] = [flowchartDef, sequenceDef]
 
 export function getDiagram(id: DiagramId): AnyDiagram {
   return DIAGRAMS.find((d) => d.id === id) ?? DIAGRAMS[0]
